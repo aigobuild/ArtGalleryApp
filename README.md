@@ -1,0 +1,105 @@
+# Art Gallery — QwenOS
+
+A browser-based desktop OS with a three-agent chat layer. No backend, no build step, no dependencies.
+
+**Live app:** https://aigobuild.github.io/ArtGalleryApp/
+
+---
+
+## What this is
+
+QwenOS is a self-contained desktop simulator that runs entirely in the browser. On top of the stock desktop shell sits a chat layer with three local agents that actually control the OS:
+
+| Agent | Colour | Controls |
+|---|---|---|
+| **Main · Orchestrator** | violet | Takes one brief and routes it to the right agent |
+| **Bot 01 · Computer** | green | Windows: open, close, focus, maximize, tile, cascade, terminal |
+| **Bot 02 · Designer** | blue | Wallpaper, accent theme, icon layout, panel transparency |
+| **Bot 03 · Files** | amber | The real `OS.fs` filesystem: list, read, write, rename, delete |
+
+The main panel is 600×128 px and centered, modelled on Arthur's Physics Box. The three agent panels sit compactly on the left and right edges, clear of the icon row.
+
+## Try it
+
+Type these into the green Bot 01 panel:
+
+```
+open notepad
+open devspace
+tile
+run dir
+```
+
+Into the blue Bot 02 panel:
+
+```
+theme amber
+wallpaper abstract
+icons compact
+transparency off
+```
+
+Into the amber Bot 03 panel — these genuinely write to the OS filesystem:
+
+```
+ls Documents
+write plan.txt launch thursday
+cat plan.txt
+mkdir Projects
+find txt
+open plan.txt
+```
+
+Then into the center Main panel — this routes automatically:
+
+```
+set up a design workspace
+list my files
+theme green
+```
+
+## The desktop
+
+Fourteen icons across the top: the eight stock apps (File Explorer, Browser, Notepad, Terminal, Calculator, Paint, Settings, About) plus six overflow folders for the wider portfolio builds.
+
+The login screen carries an animated emotion background and no chat panels — the agents only appear once the desktop is unlocked.
+
+## What is real and what is not
+
+Honest labelling throughout, because a convincing fake is worse than a plain gap.
+
+**Real:**
+- Window management, dragging, maximizing, tiling, cascading
+- The virtual filesystem — Bot 03's writes persist for the session
+- Terminal commands, Notepad, Calculator, Paint, File Explorer
+- All appearance controls from Bot 02
+
+**Simulated:**
+- The OS itself is a web page, not a real operating system
+- The terminal works on the virtual filesystem, not your disk
+- The browser app shows a placeholder iframe
+
+**Not connected:**
+- No LLM. The agents run a local command engine, not a model.
+- No E2B sandbox. There is no API key and no live cloud sandbox behind this.
+- No desktop mouse control — the agents drive this page, not your Mac.
+
+## Running locally
+
+No build step. Clone and open `index.html`, or serve the folder:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then visit `http://localhost:8000`.
+
+Add `?preview` to the URL to skip the login screen and go straight to the desktop.
+
+## Built with
+
+Plain HTML, CSS, and JavaScript in a single file. No frameworks, no bundler, no package install. The wallpaper is a local JPEG.
+
+---
+
+Built by **AIGoOK**, with you.

@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="en" data-page-node-id="u4525Jn30LlE2FTwwG1EPS">
+<head data-page-node-id="J7ecqWKedWfMTTDisT4cYj">
+<meta charset="UTF-8" data-page-node-id="VAyEojAeWAWYUByGGrHf9M">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="iucnPoNnWkhQDhwEu4nvNV">
+<title>QwenOS - Modern Operating System</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; color: #fff; }
+
+  /* ===== Emotion background (login + desktop) ===== */
+  body::before {
+    content: ''; position: fixed; inset: -20%; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 20% 25%, rgba(168,85,247,.55), transparent 45%),
+      radial-gradient(circle at 75% 15%, rgba(236,72,153,.45), transparent 40%),
+      radial-gradient(circle at 85% 75%, rgba(251,146,60,.4), transparent 45%),
+      radial-gradient(circle at 15% 80%, rgba(59,130,246,.5), transparent 45%),
+      radial-gradient(circle at 50% 50%, rgba(15,23,42,1), transparent 70%);
+    filter: blur(30px) saturate(130%);
+    animation: emotionShift 18s ease-in-out infinite alternate;
+  }
+  @keyframes emotionShift {
+    0%   { transform: translate(0%,0%) scale(1); }
+    25%  { transform: translate(-3%,-2%) scale(1.05); }
+    50%  { transform: translate(2%,3%) scale(1.08); }
+    75%  { transform: translate(3%,-1%) scale(1.04); }
+    100% { transform: translate(-2%,2%) scale(1.06); }
+  }
+  #desktop, #login-screen, #boot-screen { position: relative; z-index: 1; }
+  #desktop-icons, .oc-chat { z-index: 9000 !important; }
+  
+  /* ===== BOOT SCREEN ===== */
+  #boot-screen {
+    position: fixed; inset: 0; background: #000; z-index: 10000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: opacity 0.8s;
+  }
+  #boot-screen .logo {
+    width: 80px; height: 80px; margin-bottom: 40px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  }
+  #boot-screen .logo div { background: #0078d4; border-radius: 2px; }
+  #boot-screen .spinner {
+    width: 30px; height: 30px; border: 3px solid rgba(255,255,255,0.1);
+    border-top-color: #fff; border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #boot-text {
+    position: absolute; top: 20px; left: 20px; font-family: 'Consolas', monospace;
+    font-size: 12px; color: #aaa; line-height: 1.4; white-space: pre;
+  }
+  
+  /* ===== LOGIN SCREEN ===== */
+  #login-screen {
+    position: fixed; inset: 0; z-index: 9000;
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    transition: opacity 0.6s;
+  }
+  #login-screen .avatar {
+    width: 120px; height: 120px; border-radius: 50%;
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px; margin-bottom: 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  }
+  #login-screen .username { font-size: 28px; margin-bottom: 30px; font-weight: 300; }
+  #login-screen input {
+    width: 280px; padding: 10px 16px; border: 2px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.1); color: #fff; border-radius: 4px;
+    font-size: 14px; outline: none; backdrop-filter: blur(10px);
+  }
+  #login-screen input:focus { border-color: #60a5fa; }
+  #login-screen .hint { margin-top: 12px; font-size: 12px; opacity: 0.7; }
+  #login-screen .time { position: absolute; top: 60px; font-size: 72px; font-weight: 200; }
+  #login-screen .date { position: absolute; top: 140px; font-size: 20px; font-weight: 300; }
+  
+  /* ===== DESKTOP ===== */
+  #desktop {
+    position: fixed; inset: 0;
+    background: linear-gradient(135deg,#0f172a 0%,#1e1b4b 25%,#3b0764 50%,#7c2d12 75%,#451a03 100%);
+    display: none; overflow: hidden;
+  }
+  #desktop-icons {
+    position: absolute; top: 14px; left: 260px; right: 260px;
+    display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: center;
+    gap: 4px; overflow-x: auto; overflow-y: hidden;
+    padding: 6px 12px; border-radius: 14px;
+    background: rgba(255,255,255,.08); backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,.16);
+  }
+  #desktop-icons::-webkit-scrollbar { height: 4px; }
+  #desktop-icons::-webkit-scrollbar-thumb { background: rgba(255,255,255,.28); border-radius: 4px; }
+  .desktop-icon {
+    width: 64px; padding: 5px 3px; text-align: center; cursor: pointer; flex: 0 0 auto;
+    border-radius: 8px; transition: background 0.15s;
+  }
+  .desktop-icon:hover { background: rgba(255,255,255,0.15); }
+  .desktop-icon.selected { background: rgba(96,165,250,0.3); border: 1px solid rgba(96,165,250,0.5); }
+  .desktop-icon .icon { font-size: 28px; margin-bottom: 3px; }
+  .desktop-icon .label { font-size: 10px; text-shadow: 0 1px 3px rgba(0,0,0,0.8); word-wrap: break-word; }
+  
+  /* ===== TASKBAR ===== */
+  #taskbar {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 48px;
+    background: rgba(32, 32, 32, 0.75); backdrop-filter: blur(30px);
+    display: flex; align-items: center; justify-content: center;
+    border-top: 1px solid rgba(255,255,255,0.08); z-index: 1000;
+  }
+  #taskbar-center { display: flex; gap: 4px; align-items: center; }
+  .taskbar-btn {
+    width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    border-radius: 6px; cursor: pointer; position: relative; transition: background 0.15s;
+  }
+  .taskbar-btn:hover { background: rgba(255,255,255,0.1); }
+  .taskbar-btn.active { background: rgba(255,255,255,0.15); }
+  .taskbar-btn.active::after {
+    content: ''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+    width: 16px; height: 3px; background: #60a5fa; border-radius: 2px;
+  }
+  .taskbar-btn svg { width: 20px; height: 20px; }
+  
+  #taskbar-left { position: absolute; left: 12px; display: flex; gap: 4px; }
+  #taskbar-right {
+    position: absolute; right: 12px; display: flex; gap: 4px; align-items: center;
+  }
+  .tray-btn {
+    padding: 6px 10px; border-radius: 6px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; font-size: 12px;
+    transition: background 0.15s;
+  }
+  .tray-btn:hover { background: rgba(255,255,255,0.1); }
+  .tray-btn svg { width: 16px; height: 16px; }
+  #clock { padding: 6px 12px; text-align: right; cursor: pointer; border-radius: 6px; }
+  #clock:hover { background: rgba(255,255,255,0.1); }
+  #clock .time { font-size: 12px; }
+  #clock .date { font-size: 11px; opacity: 0.8; }
+  
+  /* ===== START MENU ===== */
+  #start-menu {
+    position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%) translateY(20px);
+    width: 600px; max-width: 95vw; height: 600px; max-height: 80vh;
+    background: rgba(40, 40, 40, 0.85); backdrop-filter: blur(40px);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;
+    padding: 24px; display: none; flex-direction: column;
+    opacity: 0; transition: all 0.25s; z-index: 2000;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  #start-menu.show { display: flex; opacity: 1; transform: translateX(-50%) translateY(0); }
+  #start-search {
+    width: 100%; padding: 10px 16px; border-radius: 20px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
+    color: #fff; font-size: 14px; outline: none; margin-bottom: 20px;
+  }
+  #start-search:focus { border-color: #60a5fa; }
+  .start-section-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; display: flex; justify-content: space-between; }
+  .start-pinned { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 24px; }
+  .start-app {
+    padding: 12px 8px; text-align: center; border-radius: 6px; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .start-app:hover { background: rgba(255,255,255,0.1); }
+  .start-app .icon { font-size: 28px; margin-bottom: 4px; }
+  .start-app .name { font-size: 11px; }
+  .start-recent { display: flex; flex-direction: column; gap: 4px; }
+  .start-recent-item {
+    padding: 8px 12px; border-radius: 6px; cursor: pointer;
+    display: flex; align-items: center; gap: 10px; font-size: 13px;
+    transition: background 0.15s;
+  }
+  .start-recent-item:hover { background: rgba(255,255,255,0.1); }
+  #start-footer {
+    margin-top: auto; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .start-user { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 6px; cursor: pointer; }
+  .start-user:hover { background: rgba(255,255,255,0.1); }
+  .start-user .avatar-sm { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #60a5fa, #a78bfa); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .start-power { padding: 8px; border-radius: 6px; cursor: pointer; }
+  .start-power:hover { background: rgba(255,255,255,0.1); }
+  
+  /* ===== WINDOWS ===== */
+  .window {
+    position: absolute; min-width: 320px; min-height: 200px;
+    background: rgba(32, 32, 32, 0.92); backdrop-filter: blur(30px);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5); display: flex; flex-direction: column;
+    overflow: hidden; z-index: 100;
+  }
+  .window.maximized { border-radius: 0; }
+  .window-titlebar {
+    height: 36px; display: flex; align-items: center;
+    background: rgba(40, 40, 40, 0.8); cursor: move; flex-shrink: 0;
+  }
+  .window-title { flex: 1; padding: 0 12px; font-size: 12px; display: flex; align-items: center; gap: 8px; }
+  .window-controls { display: flex; height: 100%; }
+  .window-ctrl {
+    width: 46px; height: 100%; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background 0.15s;
+  }
+  .window-ctrl:hover { background: rgba(255,255,255,0.1); }
+  .window-ctrl.close:hover { background: #e81123; }
+  .window-ctrl svg { width: 12px; height: 12px; }
+  .window-body { flex: 1; overflow: auto; position: relative; }
+  .window-resize {
+    position: absolute; bottom: 0; right: 0; width: 16px; height: 16px;
+    cursor: nwse-resize; z-index: 10;
+  }
+  
+  /* ===== NOTIFICATION CENTER ===== */
+  #notif-center {
+    position: absolute; bottom: 56px; right: 12px; width: 360px;
+    background: rgba(40, 40, 40, 0.85); backdrop-filter: blur(40px);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;
+    padding: 16px; display: none; z-index: 2000;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  #notif-center.show { display: block; }
+  .quick-settings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .qs-btn {
+    padding: 12px; border-radius: 6px; background: rgba(255,255,255,0.08);
+    cursor: pointer; text-align: center; font-size: 11px; transition: all 0.15s;
+  }
+  .qs-btn.active { background: #60a5fa; }
+  .qs-btn:hover { background: rgba(255,255,255,0.15); }
+  .qs-btn .icon { font-size: 18px; margin-bottom: 4px; }
+  .slider-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; }
+  .slider-row input[type=range] { flex: 1; accent-color: #60a5fa; }
+  .notif-list { display: flex; flex-direction: column; gap: 8px; }
+  .notif-item {
+    padding: 10px; background: rgba(255,255,255,0.05); border-radius: 6px;
+    font-size: 12px;
+  }
+  .notif-item .title { font-weight: 600; margin-bottom: 2px; }
+  
+  /* ===== APP STYLES ===== */
+  .app-file-explorer { display: flex; height: 100%; }
+  .fe-sidebar { width: 200px; background: rgba(0,0,0,0.2); padding: 12px; overflow-y: auto; font-size: 13px; }
+  .fe-sidebar-item { padding: 6px 10px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+  .fe-sidebar-item:hover { background: rgba(255,255,255,0.08); }
+  .fe-sidebar-item.active { background: rgba(96,165,250,0.2); }
+  .fe-main { flex: 1; display: flex; flex-direction: column; }
+  .fe-toolbar { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; gap: 6px; align-items: center; font-size: 12px; }
+  .fe-toolbar button { padding: 4px 10px; background: rgba(255,255,255,0.08); border: none; color: #fff; border-radius: 4px; cursor: pointer; }
+  .fe-toolbar button:hover { background: rgba(255,255,255,0.15); }
+  .fe-path { flex: 1; padding: 4px 10px; background: rgba(0,0,0,0.3); border-radius: 4px; font-size: 12px; }
+  .fe-content { flex: 1; padding: 12px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, 90px); gap: 10px; align-content: start; }
+  .fe-item { padding: 8px; text-align: center; border-radius: 6px; cursor: pointer; }
+  .fe-item:hover { background: rgba(255,255,255,0.08); }
+  .fe-item.selected { background: rgba(96,165,250,0.25); }
+  .fe-item .icon { font-size: 32px; }
+  .fe-item .name { font-size: 11px; margin-top: 4px; word-wrap: break-word; }
+  
+  .app-notepad { display: flex; flex-direction: column; height: 100%; }
+  .app-notepad textarea { flex: 1; background: #1e1e1e; color: #d4d4d4; border: none; padding: 12px; font-family: 'Consolas', monospace; font-size: 14px; resize: none; outline: none; }
+  .app-notepad .menubar { display: flex; gap: 2px; padding: 4px 8px; background: rgba(0,0,0,0.2); font-size: 12px; }
+  .app-notepad .menubar button { padding: 4px 10px; background: transparent; border: none; color: #fff; cursor: pointer; border-radius: 4px; }
+  .app-notepad .menubar button:hover { background: rgba(255,255,255,0.1); }
+  
+  .app-calc { padding: 12px; display: flex; flex-direction: column; height: 100%; }
+  .calc-display { background: rgba(0,0,0,0.3); padding: 16px; border-radius: 6px; text-align: right; margin-bottom: 12px; min-height: 80px; }
+  .calc-display .expr { font-size: 14px; opacity: 0.6; min-height: 20px; }
+  .calc-display .result { font-size: 36px; font-weight: 300; }
+  .calc-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex: 1; }
+  .calc-btn { background: rgba(255,255,255,0.08); border: none; color: #fff; border-radius: 6px; cursor: pointer; font-size: 16px; transition: background 0.1s; }
+  .calc-btn:hover { background: rgba(255,255,255,0.15); }
+  .calc-btn.op { background: rgba(96,165,250,0.2); }
+  .calc-btn.eq { background: #60a5fa; }
+  .calc-btn.eq:hover { background: #3b82f6; }
+  
+  .app-paint { display: flex; flex-direction: column; height: 100%; }
+  .paint-toolbar { padding: 8px; background: rgba(0,0,0,0.2); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+  .paint-toolbar button { padding: 4px 10px; background: rgba(255,255,255,0.08); border: none; color: #fff; border-radius: 4px; cursor: pointer; }
+  .paint-toolbar button:hover { background: rgba(255,255,255,0.15); }
+  .paint-toolbar button.active { background: #60a5fa; }
+  .paint-toolbar input[type=color] { width: 32px; height: 28px; border: none; cursor: pointer; background: transparent; }
+  .paint-toolbar input[type=range] { width: 80px; accent-color: #60a5fa; }
+  .paint-canvas-wrap { flex: 1; overflow: auto; background: #2a2a2a; display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .paint-canvas-wrap canvas { background: #fff; cursor: crosshair; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+  
+  .app-browser { display: flex; flex-direction: column; height: 100%; }
+  .browser-toolbar { padding: 8px; background: rgba(0,0,0,0.2); display: flex; gap: 6px; align-items: center; }
+  .browser-toolbar button { padding: 6px 10px; background: rgba(255,255,255,0.08); border: none; color: #fff; border-radius: 4px; cursor: pointer; }
+  .browser-toolbar button:hover { background: rgba(255,255,255,0.15); }
+  .browser-url { flex: 1; padding: 6px 12px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; color: #fff; font-size: 13px; outline: none; }
+  .browser-url:focus { border-color: #60a5fa; }
+  .browser-tabs { display: flex; background: rgba(0,0,0,0.3); padding: 4px 4px 0; gap: 2px; }
+  .browser-tab { padding: 6px 12px; background: rgba(255,255,255,0.05); border-radius: 6px 6px 0 0; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; max-width: 200px; }
+  .browser-tab.active { background: rgba(40,40,40,0.9); }
+  .browser-tab .close-tab { opacity: 0.5; }
+  .browser-tab .close-tab:hover { opacity: 1; }
+  .browser-content { flex: 1; background: #fff; }
+  .browser-content iframe { width: 100%; height: 100%; border: none; }
+  
+  .app-terminal { background: #0c0c0c; height: 100%; padding: 12px; font-family: 'Consolas', monospace; font-size: 13px; overflow-y: auto; color: #ccc; }
+  .terminal-line { margin-bottom: 2px; white-space: pre-wrap; word-wrap: break-word; }
+  .terminal-input-line { display: flex; align-items: center; }
+  .terminal-prompt { color: #60a5fa; margin-right: 8px; white-space: nowrap; }
+  .terminal-input { flex: 1; background: transparent; border: none; color: #fff; font-family: inherit; font-size: inherit; outline: none; }
+  
+  .app-settings { display: flex; height: 100%; }
+  .settings-sidebar { width: 220px; background: rgba(0,0,0,0.2); padding: 12px; overflow-y: auto; }
+  .settings-item { padding: 10px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 10px; margin-bottom: 2px; font-size: 13px; }
+  .settings-item:hover { background: rgba(255,255,255,0.08); }
+  .settings-item.active { background: rgba(96,165,250,0.2); }
+  .settings-content { flex: 1; padding: 24px; overflow-y: auto; }
+  .settings-content h2 { margin-bottom: 16px; font-weight: 500; }
+  .settings-card { background: rgba(255,255,255,0.05); padding: 16px; border-radius: 8px; margin-bottom: 12px; }
+  .settings-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .toggle { width: 40px; height: 20px; background: rgba(255,255,255,0.2); border-radius: 10px; position: relative; cursor: pointer; transition: background 0.2s; }
+  .toggle.on { background: #60a5fa; }
+  .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: transform 0.2s; }
+  .toggle.on::after { transform: translateX(20px); }
+  
+  .app-taskmgr { display: flex; flex-direction: column; height: 100%; font-size: 12px; }
+  .taskmgr-tabs { display: flex; background: rgba(0,0,0,0.2); padding: 4px; gap: 2px; }
+  .taskmgr-tab { padding: 6px 14px; border-radius: 4px; cursor: pointer; }
+  .taskmgr-tab.active { background: rgba(96,165,250,0.2); }
+  .taskmgr-content { flex: 1; overflow-y: auto; padding: 8px; }
+  .taskmgr-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; padding: 6px 8px; border-radius: 4px; }
+  .taskmgr-row:hover { background: rgba(255,255,255,0.05); }
+  .taskmgr-header { font-weight: 600; opacity: 0.7; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  
+  .app-about { padding: 24px; text-align: center; }
+  .app-about .logo-big { font-size: 64px; margin-bottom: 12px; }
+  .app-about h1 { font-size: 24px; font-weight: 300; margin-bottom: 8px; }
+  .app-about .version { opacity: 0.6; margin-bottom: 20px; }
+  .app-about .info { text-align: left; background: rgba(0,0,0,0.2); padding: 16px; border-radius: 8px; font-size: 13px; line-height: 1.8; }
+  
+  .app-imgviewer { display: flex; flex-direction: column; height: 100%; background: #1a1a1a; }
+  .imgviewer-toolbar { padding: 8px; background: rgba(0,0,0,0.3); display: flex; gap: 6px; }
+  .imgviewer-toolbar button { padding: 4px 10px; background: rgba(255,255,255,0.08); border: none; color: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  .imgviewer-content { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 12px; }
+  .imgviewer-content img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  
+  /* ===== CONTEXT MENU ===== */
+  .context-menu {
+    position: absolute; background: rgba(40,40,40,0.95); backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 6px;
+    min-width: 200px; z-index: 5000; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    font-size: 13px;
+  }
+  .context-item { padding: 8px 12px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+  .context-item:hover { background: rgba(96,165,250,0.2); }
+  .context-sep { height: 1px; background: rgba(255,255,255,0.1); margin: 4px 0; }
+  
+  /* ===== TOAST ===== */
+  #toast-container { position: absolute; bottom: 60px; right: 12px; z-index: 6000; display: flex; flex-direction: column; gap: 8px; }
+  .toast { background: rgba(40,40,40,0.95); backdrop-filter: blur(20px); padding: 12px 16px; border-radius: 8px; border-left: 3px solid #60a5fa; min-width: 250px; font-size: 13px; animation: slideIn 0.3s; }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+</style>
+</head>
+<body data-page-node-id="zK6EMA1j0cw0Kcfag3o9l0">
+
+<!-- BOOT SCREEN -->
+<div id="boot-screen" data-page-node-id="VBUAYgVQ7vPSf1KixW8rZL">
+  <div id="boot-text" data-page-node-id="jRQz5EqIqRaHD5iYbHVkUH"></div>
+  <div class="logo" data-page-node-id="7i6CPW7EoN4Lkqc4ojkJkS"><div data-page-node-id="HXZbN1ONQm1lQPVLhLcPBC"></div><div data-page-node-id="VRIH6Wo8YntIGs7OYvCqUP"></div><div data-page-node-id="PeFShC97ofcqoGvTXDED0L"></div><div data-page-node-id="QxO0YvfHz8OuyvZcZ1piVP"></div></div>
+  <div class="spinner" data-page-node-id="4EhnMj5Mc4lD6nubH2DECN"></div>
+</div>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen" data-page-node-id="DuTf3KwzVRbukIf9x9JIh7">
+  <div class="time" id="login-time" data-page-node-id="51kufz6QB5qpFSU6iYZMr1">00:00</div>
+  <div class="date" id="login-date" data-page-node-id="iiSUzkxCWr1CSFGfOSSLnS">Monday, January 1</div>
+  <div class="avatar" data-page-node-id="BO5tDYg57U5HJe4Fd0BMts">👤</div>
+  <div class="username" data-page-node-id="1JHNYDWcPJ4tDEnL8XZTRm">User</div>
+  <input type="password" id="login-pass" placeholder="Press Enter to explore" autofocus data-page-node-id="KACL3ALjkvmdgy7rE0WVqx">
+  <div class="hint" data-page-node-id="QgAR0zVckOlU07pS301j4G">Press Enter to open the demo</div>
+</div>
+
+<!-- DESKTOP -->
+<div id="desktop" data-page-node-id="PhzGzFltuAbkwRasekAyzc">
+  <div id="desktop-icons" data-page-node-id="rByPGP5bDVIJymL09iFoNz"></div>
+  
+  <!-- TASKBAR -->
+  <div id="taskbar" data-page-node-id="0TXQvnCxbrHjT49o99el5g">
+    <div id="taskbar-left" data-page-node-id="iwW49b13GxKsNuioRjeCdt">
+      <div class="tray-btn" id="widget-btn" title="Widgets" data-page-node-id="B6NpIvFppUajTV1GWCoRTM">️</div>
+    </div>
+    <div id="taskbar-center" data-page-node-id="xHELIBHyr3AmFiUHu76bXB">
+      <div class="taskbar-btn" id="start-btn" title="Start" data-page-node-id="Z1WK2cTOVU0a0iSTKc9177">
+        <svg viewBox="0 0 24 24" fill="#fff" data-page-node-id="9uXTImhA2soEdxpEMzFQTw"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z" data-page-node-id="H06imBStzD32CA2afWrUK2"/></svg>
+      </div>
+      <div class="taskbar-btn" id="search-btn" title="Search" data-page-node-id="Eym9iDpVC6JQPNRqR3urY7">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" data-page-node-id="gT4xckDYNmNruBEAUxEeMj"><circle cx="11" cy="11" r="7" data-page-node-id="B53iYIMy4UNOBBIlREBFEZ"/><path d="m21 21-4.3-4.3" data-page-node-id="hokUZ8yO2FIrf8iButNAaY"/></svg>
+      </div>
+      <div class="taskbar-btn" data-app="file-explorer" title="File Explorer" data-page-node-id="vKiio2uNdL4TAk4irriqc0">
+        <svg viewBox="0 0 24 24" fill="#fbbf24" data-page-node-id="CeYfcUzvrStlm2dFuLc19m"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z" data-page-node-id="hKGCIgPbgk4zHlYFReIyAI"/></svg>
+      </div>
+      <div class="taskbar-btn" data-app="browser" title="Browser" data-page-node-id="9MCfZQPH78UnZhBehM1R8B">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" data-page-node-id="ut0zTDqM96WCKF5IM0i4oD"><circle cx="12" cy="12" r="10" data-page-node-id="FeNuCnFMCk4qUIBhBNLjHK"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" data-page-node-id="QCrXVFzI7JpGEVAuK0pjbn"/></svg>
+      </div>
+      <div class="taskbar-btn" data-app="notepad" title="Notepad" data-page-node-id="M50YHUgWHamifHwh74XBC1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" data-page-node-id="e68MjpsjfM0W6Hh4CUykIV"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" data-page-node-id="w1lN52kGv4M7R0805oE62v"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" data-page-node-id="kexlnrXsKn50pTmL5k2Xtz"/></svg>
+      </div>
+      <div class="taskbar-btn" data-app="terminal" title="Terminal" data-page-node-id="M1HKnGCglLgAdsZNQpl51A">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" data-page-node-id="NocIeFqJDJsPKxd4MlQ98U"><path d="m4 17 6-6-6-6M12 19h8" data-page-node-id="Z3YBrFSqdO0uVqnUXmA4C4"/></svg>
+      </div>
+    </div>
+    <div id="taskbar-right" data-page-node-id="7Ea4KHu4HzRqbRL1IERObh">
+      <div class="tray-btn" id="tray-wifi" title="Network" data-page-node-id="IojCdW4zJ9jtIyMgNaTiWh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" data-page-node-id="XX0iFcgoFCtvGM8F0wjZqM"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" data-page-node-id="6PV3U3BAd9yVPPm8ztvRP9"/></svg>
+      </div>
+      <div class="tray-btn" id="tray-vol" title="Volume" data-page-node-id="ELX4bW79ke9ijRS9frXjJQ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" data-page-node-id="AZsyfatAqH2esIGIbJNAzc"><path d="M11 5 6 9H2v6h4l5 4zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" data-page-node-id="BwWAE0DGbQYPdlFAdNnYH8"/></svg>
+      </div>
+      <div class="tray-btn" id="tray-batt" title="Battery" data-page-node-id="CX5coNfZfLHNyEOKJID7LG">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" data-page-node-id="i1CYKvAoxei9EBRMkofDgb"><rect x="2" y="7" width="16" height="10" rx="2" data-page-node-id="xXjT78yhmVyGwhIXW5CP6f"/><path d="M22 11v2" data-page-node-id="Z2rFffPDeUURVWDR4ufOfD"/></svg>
+      </div>
+      <div id="clock" data-page-node-id="HcoviTkUbNpEBxv0nb6UIG">
+        <div class="time" id="clock-time" data-page-node-id="h1UQNGIogooJs33Bcx4GkR">00:00</div>
+        <div class="date" id="clock-date" data-page-node-id="ROgckHkGEQEGHBmOZ6GB2n">1/1/2026</div>
+      </div>
+      <div class="tray-btn" id="notif-btn" title="Notifications" data-page-node-id="hrcVGxjRbUxtDWJkk6qfsH">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" data-page-node-id="MHAFL8FiWjiIKlN2LoE3Mf"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" data-page-node-id="1IYvYVllnVaBLwyDUfErYM"/></svg>
+      </div>
+    </div>
+  </div>
+  
+  <!-- START MENU -->
+  <div id="start-menu" data-page-node-id="cwCKYtIywggr1kJtGXg6Ts">
+    <input type="text" id="start-search" placeholder="Type here to search" data-page-node-id="bErGMUEqLSIKxH2E49IKv7">
+    <div class="start-section-title" data-page-node-id="qZ4FxABBHLECvszFpZgRpx"><span data-page-node-id="itoOJFL629NXxuboyLPgB9">Pinned</span><span style="opacity:0.6;font-size:11px" data-page-node-id="kkHs0H47xxMPCGD72rDlSi">All apps →</span></div>
+    <div class="start-pinned" id="start-pinned" data-page-node-id="58vnESJBPNGonIJX7BnMBc"></div>
+    <div class="start-section-title" data-page-node-id="rFlZ6YltLN0iXDaMF1oOYQ"><span data-page-node-id="cdf84AC5XMR6ytWVEIZclx">Recommended</span></div>
+    <div class="start-recent" id="start-recent" data-page-node-id="MlX5Dzx2sRtLStV3BDFwTG"></div>
+    <div id="start-footer" data-page-node-id="9wf6632HSqXK9A1BRIlBkH">
+      <div class="start-user" data-page-node-id="jCqeXLxPubMJfl04FhSn87">
+        <div class="avatar-sm" data-page-node-id="bIR3CbWUSKQMKyM0TiTj8z">👤</div>
+        <span data-page-node-id="EgY2VZOGvcjBCkJKpHQhZX">User</span>
+      </div>
+      <div class="start-power" id="power-btn" title="Power" data-page-node-id="YvJVWWDzn6uEJvOQyHe2U0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" data-page-node-id="N0a9w6dCGzo3vgQKWZGgF0"><path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10" data-page-node-id="Ipd6KRdLB91OUVGAPY8NrG"/></svg>
+      </div>
+    </div>
+  </div>
+  
+  <!-- NOTIFICATION CENTER -->
+  <div id="notif-center" data-page-node-id="PhlZi5Dl5Un6RZxV0geMgJ">
+    <div class="quick-settings" data-page-node-id="LLN4FrqDGIUcTQ06DXKZck">
+      <div class="qs-btn active" data-qs="wifi" data-page-node-id="bYaAsZ0BGaZnI2bwfMbrMU"><div class="icon" data-page-node-id="1I4HlO8pE5VxQ70vJe4eoJ">📶</div>Wi-Fi</div>
+      <div class="qs-btn" data-qs="bt" data-page-node-id="pK6X9I9OmSDTcBlnaA0tQH"><div class="icon" data-page-node-id="4OiHtjyCR33AOegfzLtTy4">🔵</div>Bluetooth</div>
+      <div class="qs-btn" data-qs="plane" data-page-node-id="KFeRCVmmrG9lRre6KRwESU"><div class="icon" data-page-node-id="GCQqP6Sd5vVTNVRqAuKl2F">️</div>Airplane</div>
+      <div class="qs-btn" data-qs="bat" data-page-node-id="APXn8mIpJNqcMqF29p9q4I"><div class="icon" data-page-node-id="BgGpwRDaZXeBOa3ZliNQ1N"></div>Battery</div>
+      <div class="qs-btn active" data-qs="night" data-page-node-id="ZEByFGSOlowbMQrH8QHtyb"><div class="icon" data-page-node-id="bh9adDIkqDPCY5MBKwNP6d">🌙</div>Night light</div>
+      <div class="qs-btn" data-qs="focus" data-page-node-id="7JGfB8MZUtYAVMKGG0RcMh"><div class="icon" data-page-node-id="qqPQC7UjoNjxXFc9bDF89B">🎯</div>Focus</div>
+    </div>
+    <div class="slider-row" data-page-node-id="MLpS69lfJYpRBHNPR1VY19"><span data-page-node-id="OoBHQGLixtDjFTkQ1GEj5W">🔆</span><input type="range" min="0" max="100" value="80" data-page-node-id="ApJFtxQDrkp0EruncB2A0T"></div>
+    <div class="slider-row" data-page-node-id="DZlBHmoGAIzjMhcKQxtrNL"><span data-page-node-id="0RGTV1vcH8mYB7HorIoOqp"></span><input type="range" min="0" max="100" value="60" data-page-node-id="2H9eXNbLM81c2GSxF5P7hP"></div>
+    <div class="notif-list" id="notif-list" data-page-node-id="s81uR4AXc3b7KJdSEioPUv"></div>
+  </div>
+  
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" data-page-node-id="Ik4gklxEXQmU4a37KgtWRH"></div>
+</div>
+
+<script>
+// ===== OS CORE =====
+const OS = {
+  windows: new Map(),
+  zIndex: 100,
+  activeWindow: null,
+  clipboard: { text: '', files: [] },
+  fs: {
+    'C:': {
+      type: 'folder', children: {
+        'Users': { type: 'folder', children: {
+          'User': { type: 'folder', children: {
+            'Desktop': { type: 'folder', children: {
+              'readme.txt': { type: 'file', ext: 'txt', content: 'Welcome to QwenOS!\n\nThis is a web-based operating system simulation.\n\nFeatures:\n- Window management\n- File explorer\n- Terminal\n- Browser\n- Calculator\n- Paint\n- Notepad\n- Settings\n- Task Manager\n\nEnjoy!' }
+            }},
+            'Documents': { type: 'folder', children: {
+              'notes.txt': { type: 'file', ext: 'txt', content: 'My notes here...' },
+              'project.txt': { type: 'file', ext: 'txt', content: 'Project plan...' }
+            }},
+            'Pictures': { type: 'folder', children: {
+              'wallpaper.png': { type: 'file', ext: 'img', url: 'https://image.qwenlm.ai/public_source/ad7badd8-c67a-412e-a43c-ac923381402f/1259fcd2a-1585-4204-af97-b7a3e5a05e2f.png' }
+            }},
+            'Downloads': { type: 'folder', children: {} }
+          }}
+        }},
+        'Program Files': { type: 'folder', children: {
+          'QwenOS': { type: 'folder', children: {
+            'system.dll': { type: 'file', ext: 'dll', content: '[binary]' }
+          }}
+        }},
+        'Windows': { type: 'folder', children: {
+          'System32': { type: 'folder', children: {} }
+        }}
+      }
+    }
+  },
+  apps: {},
+  recentFiles: []
+};
+
+// ===== APPS REGISTRY =====
+const APPS = {
+  'file-explorer': { name: 'File Explorer', icon: '📁', create: createFileExplorer },
+  'notepad': { name: 'Notepad', icon: '', create: createNotepad },
+  'calculator': { name: 'Calculator', icon: '', create: createCalculator },
+  'paint': { name: 'Paint', icon: '', create: createPaint },
+  'browser': { name: 'Browser', icon: '🌐', create: createBrowser },
+  'terminal': { name: 'Terminal', icon: '⌨️', create: createTerminal },
+  'settings': { name: 'Settings', icon: '⚙️', create: createSettings },
+  'taskmgr': { name: 'Task Manager', icon: '', create: createTaskManager },
+  'about': { name: 'About QwenOS', icon: 'ℹ️', create: createAbout },
+  'imgviewer': { name: 'Image Viewer', icon: '🖼️', create: createImageViewer }
+};
+
+// ===== BOOT SEQUENCE =====
+const bootMessages = [
+  'QwenOS BIOS v2.6.0',
+  'Copyright (C) 2026 Qwen Studio',
+  '',
+  'Detecting hardware...',
+  'CPU: Qwen Virtual Processor @ 3.2GHz',
+  'Memory: 8192 MB OK',
+  'Storage: Qwen SSD 512GB',
+  'Display: Qwen Virtual GPU 4K',
+  'Network: Qwen Virtual NIC',
+  '',
+  'Initializing kernel...',
+  'Loading modules: fs, net, gpu, audio, usb',
+  'Starting window manager...',
+  'Loading user profile...',
+  '',
+  'Welcome to QwenOS'
+];
+
+async function bootSequence() {
+  const bootText = document.getElementById('boot-text');
+  for (let i = 0; i < bootMessages.length; i++) {
+    bootText.textContent += bootMessages[i] + '\n';
+    await sleep(80 + Math.random() * 60);
+  }
+  await sleep(800);
+  document.getElementById('boot-screen').style.opacity = '0';
+  await sleep(800);
+  document.getElementById('boot-screen').style.display = 'none';
+  if (new URLSearchParams(location.search).has('preview')) {
+    document.getElementById('desktop').style.display = 'block';
+    initDesktop();
+  } else {
+    showLogin();
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ===== LOGIN =====
+function showLogin() {
+  const ls = document.getElementById('login-screen');
+  ls.style.display = 'flex';
+  updateLoginTime();
+  setInterval(updateLoginTime, 1000);
+  document.getElementById('login-pass').focus();
+}
+
+function updateLoginTime() {
+  const now = new Date();
+  document.getElementById('login-time').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+  document.getElementById('login-date').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+document.getElementById('login-pass').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const ls = document.getElementById('login-screen');
+    ls.style.opacity = '0';
+    setTimeout(() => {
+      ls.style.display = 'none';
+      document.getElementById('desktop').style.display = 'block';
+      initDesktop();
+    }, 600);
+  }
+});
+
+// ===== DESKTOP INIT =====
+function initDesktop() {
+  renderDesktopIcons();
+  renderStartMenu();
+  updateClock();
+  setInterval(updateClock, 1000);
+  setupTaskbar();
+  setupContextMenu();
+  addNotification('System', 'Welcome to QwenOS! Your desktop is ready.');
+  addNotification('Update', 'QwenOS is up to date.');
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock-time').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+  document.getElementById('clock-date').textContent = now.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
+}
+
+function renderDesktopIcons() {
+  const container = document.getElementById('desktop-icons');
+  const icons = [
+    { app: 'file-explorer', icon: '📁', label: 'File Explorer' },
+    { app: 'browser', icon: '🌐', label: 'Browser' },
+    { app: 'notepad', icon: '📝', label: 'Notepad' },
+    { app: 'terminal', icon: '⌨️', label: 'Terminal' },
+    { app: 'calculator', icon: '🧮', label: 'Calculator' },
+    { app: 'paint', icon: '', label: 'Paint' },
+    { app: 'settings', icon: '⚙️', label: 'Settings' },
+    { app: 'about', icon: 'ℹ️', label: 'About' }
+  ];
+  container.innerHTML = '';
+  icons.forEach(ic => {
+    const el = document.createElement('div');
+    el.className = 'desktop-icon';
+    el.innerHTML = `<div class="icon">${ic.icon}</div><div class="label">${ic.label}</div>`;
+    el.addEventListener('dblclick', () => openApp(ic.app));
+    el.addEventListener('click', e => {
+      document.querySelectorAll('.desktop-icon.selected').forEach(x => x.classList.remove('selected'));
+      el.classList.add('selected');
+      e.stopPropagation();
+    });
+    container.appendChild(el);
+  });
+  document.getElementById('desktop').addEventListener('click', () => {
+    document.querySelectorAll('.desktop-icon.selected').forEach(x => x.classList.remove('selected'));
+  });
+}
+
+function renderStartMenu() {
+  const pinned = document.getElementById('start-pinned');
+  pinned.innerHTML = '';
+  Object.entries(APPS).forEach(([id, app]) => {
+    const el = document.createElement('div');
+    el.className = 'start-app';
+    el.innerHTML = `<div class="icon">${app.icon}</div><div class="name">${app.name}</div>`;
+    el.addEventListener('click', () => { openApp(id); toggleStartMenu(false); });
+    pinned.appendChild(el);
+  });
+  
+  const recent = document.getElementById('start-recent');
+  recent.innerHTML = `
+    <div class="start-recent-item" onclick="openApp('notepad');toggleStartMenu(false)"><span>📝</span> notes.txt</div>
+    <div class="start-recent-item" onclick="openApp('file-explorer');toggleStartMenu(false)"><span>📁</span> Documents</div>
+    <div class="start-recent-item" onclick="openApp('browser');toggleStartMenu(false)"><span>🌐</span> QwenOS Homepage</div>
+  `;
+}
+
+// ===== TASKBAR =====
+function setupTaskbar() {
+  document.getElementById('start-btn').addEventListener('click', e => { e.stopPropagation(); toggleStartMenu(); });
+  document.getElementById('search-btn').addEventListener('click', e => { e.stopPropagation(); toggleStartMenu(true); });
+  document.getElementById('notif-btn').addEventListener('click', e => { e.stopPropagation(); toggleNotifCenter(); });
+  document.getElementById('clock').addEventListener('click', e => { e.stopPropagation(); toggleNotifCenter(); });
+  document.getElementById('power-btn').addEventListener('click', () => {
+    if (confirm('Shut down QwenOS?')) {
+      document.body.innerHTML = '<div style="position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;">Shutting down...</div>';
+      setTimeout(() => location.reload(), 2000);
+    }
+  });
+  
+  document.querySelectorAll('.taskbar-btn[data-app]').forEach(btn => {
+    btn.addEventListener('click', () => openApp(btn.dataset.app));
+  });
+  
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#start-menu') && !e.target.closest('#start-btn') && !e.target.closest('#search-btn')) {
+      toggleStartMenu(false);
+    }
+    if (!e.target.closest('#notif-center') && !e.target.closest('#notif-btn') && !e.target.closest('#clock')) {
+      toggleNotifCenter(false);
+    }
+  });
+  
+  document.querySelectorAll('.qs-btn').forEach(btn => {
+    btn.addEventListener('click', () => btn.classList.toggle('active'));
+  });
+}
+
+function toggleStartMenu(force) {
+  const sm = document.getElementById('start-menu');
+  if (force === true) { sm.classList.add('show'); document.getElementById('start-search').focus(); }
+  else if (force === false) sm.classList.remove('show');
+  else sm.classList.toggle('show');
+}
+
+function toggleNotifCenter(force) {
+  const nc = document.getElementById('notif-center');
+  if (force === true) nc.classList.add('show');
+  else if (force === false) nc.classList.remove('show');
+  else nc.classList.toggle('show');
+}
+
+// ===== WINDOW MANAGER =====
+let windowIdCounter = 0;
+
+function openApp(appId, opts = {}) {
+  const app = APPS[appId];
+  if (!app) return;
+  const id = 'win-' + (++windowIdCounter);
+  const win = document.createElement('div');
+  win.className = 'window';
+  win.id = id;
+  const w = opts.width || 700, h = opts.height || 500;
+  const x = 80 + (windowIdCounter % 8) * 30, y = 60 + (windowIdCounter % 8) * 30;
+  win.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;z-index:${++OS.zIndex}`;
+  win.innerHTML = `
+    <div class="window-titlebar">
+      <div class="window-title"><span>${app.icon}</span><span>${opts.title || app.name}</span></div>
+      <div class="window-controls">
+        <div class="window-ctrl min" title="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8" stroke="#fff" stroke-width="1.2"/></svg></div>
+        <div class="window-ctrl max" title="Maximize"><svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="#fff" stroke-width="1.2"/></svg></div>
+        <div class="window-ctrl close" title="Close"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="#fff" stroke-width="1.2"/></svg></div>
+      </div>
+    </div>
+    <div class="window-body"></div>
+    <div class="window-resize"></div>
+  `;
+  document.getElementById('desktop').appendChild(win);
+  const body = win.querySelector('.window-body');
+  app.create(body, opts, id);
+  OS.windows.set(id, { el: win, appId, title: opts.title || app.name, minimized: false, maximized: false });
+  focusWindow(id);
+  makeDraggable(win);
+  makeResizable(win);
+  setupWindowControls(win, id);
+  win.addEventListener('mousedown', () => focusWindow(id));
+  updateTaskbarApps();
+  return id;
+}
+
+function focusWindow(id) {
+  const w = OS.windows.get(id);
+  if (!w) return;
+  if (w.minimized) { w.minimized = false; w.el.style.display = 'flex'; }
+  w.el.style.zIndex = ++OS.zIndex;
+  OS.activeWindow = id;
+  updateTaskbarApps();
+}
+
+function setupWindowControls(win, id) {
+  win.querySelector('.close').addEventListener('click', e => { e.stopPropagation(); closeWindow(id); });
+  win.querySelector('.min').addEventListener('click', e => { e.stopPropagation(); minimizeWindow(id); });
+  win.querySelector('.max').addEventListener('click', e => { e.stopPropagation(); toggleMaximize(id); });
+  win.querySelector('.window-titlebar').addEventListener('dblclick', e => { if (e.target.closest('.window-controls')) return; toggleMaximize(id); });
+}
+
+function closeWindow(id) {
+  const w = OS.windows.get(id);
+  if (!w) return;
+  w.el.remove();
+  OS.windows.delete(id);
+  updateTaskbarApps();
+}
+
+function minimizeWindow(id) {
+  const w = OS.windows.get(id);
+  w.minimized = true;
+  w.el.style.display = 'none';
+  updateTaskbarApps();
+}
+
+function toggleMaximize(id) {
+  const w = OS.windows.get(id);
+  if (w.maximized) {
+    w.maximized = false;
+    w.el.classList.remove('maximized');
+    Object.assign(w.el.style, w.prevStyle);
+  } else {
+    w.prevStyle = { left: w.el.style.left, top: w.el.style.top, width: w.el.style.width, height: w.el.style.height };
+    w.maximized = true;
+    w.el.classList.add('maximized');
+    w.el.style.left = '0'; w.el.style.top = '0';
+    w.el.style.width = '100%'; w.el.style.height = 'calc(100% - 48px)';
+  }
+}
+
+function makeDraggable(win) {
+  const tb = win.querySelector('.window-titlebar');
+  let sx, sy, ox, oy, dragging = false;
+  tb.addEventListener('mousedown', e => {
+    if (e.target.closest('.window-controls')) return;
+    const w = OS.windows.get(win.id);
+    if (w && w.maximized) return;
+    dragging = true; sx = e.clientX; sy = e.clientY;
+    ox = win.offsetLeft; oy = win.offsetTop;
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    win.style.left = (ox + e.clientX - sx) + 'px';
+    win.style.top = Math.max(0, oy + e.clientY - sy) + 'px';
+  });
+  document.addEventListener('mouseup', () => dragging = false);
+}
+
+function makeResizable(win) {
+  const handle = win.querySelector('.window-resize');
+  let sx, sy, sw, sh, resizing = false;
+  handle.addEventListener('mousedown', e => {
+    const w = OS.windows.get(win.id);
+    if (w && w.maximized) return;
+    resizing = true; sx = e.clientX; sy = e.clientY;
+    sw = win.offsetWidth; sh = win.offsetHeight;
+    e.preventDefault(); e.stopPropagation();
+  });
+  document.addEventListener('mousemove', e => {
+    if (!resizing) return;
+    win.style.width = Math.max(320, sw + e.clientX - sx) + 'px';
+    win.style.height = Math.max(200, sh + e.clientY - sy) + 'px';
+  });
+  document.addEventListener('mouseup', () => resizing = false);
+}
+
+function updateTaskbarApps() {
+  document.querySelectorAll('.taskbar-app-btn').forEach(b => b.remove());
+  const center = document.getElementById('taskbar-center');
+  OS.windows.forEach((w, id) => {
+    const btn = document.createElement('div');
+    btn.className = 'taskbar-btn taskbar-app-btn' + (OS.activeWindow === id && !w.minimized ? ' active' : '');
+    btn.innerHTML = `<span style="font-size:18px">${APPS[w.appId].icon}</span>`;
+    btn.title = w.title;
+    btn.addEventListener('click', () => {
+      if (OS.activeWindow === id && !w.minimized) minimizeWindow(id);
+      else focusWindow(id);
+    });
+    center.appendChild(btn);
+  });
+}
+
+// ===== CONTEXT MENU =====
+function setupContextMenu() {
+  document.getElementById('desktop').addEventListener('contextmenu', e => {
+    if (e.target.closest('.window') || e.target.closest('#taskbar') || e.target.closest('#start-menu') || e.target.closest('#notif-center')) return;
+    e.preventDefault();
+    showContextMenu(e.clientX, e.clientY, [
+      { label: '🔄 Refresh', action: () => { renderDesktopIcons(); toast('Desktop refreshed'); } },
+      { sep: true },
+      { label: '📁 New Folder', action: () => toast('New folder created') },
+      { label: '📝 New Text File', action: () => openApp('notepad') },
+      { sep: true },
+      { label: '️ Display Settings', action: () => openApp('settings') },
+      { label: '⚙️ Personalize', action: () => openApp('settings') }
+    ]);
+  });
+}
+
+function showContextMenu(x, y, items) {
+  document.querySelectorAll('.context-menu').forEach(m => m.remove());
+  const menu = document.createElement('div');
+  menu.className = 'context-menu';
+  menu.style.left = x + 'px'; menu.style.top = y + 'px';
+  items.forEach(it => {
+    if (it.sep) { const s = document.createElement('div'); s.className = 'context-sep'; menu.appendChild(s); }
+    else {
+      const el = document.createElement('div');
+      el.className = 'context-item';
+      el.textContent = it.label;
+      el.addEventListener('click', () => { it.action(); menu.remove(); });
+      menu.appendChild(el);
+    }
+  });
+  document.getElementById('desktop').appendChild(menu);
+  setTimeout(() => document.addEventListener('click', () => menu.remove(), { once: true }), 0);
+}
+
+// ===== TOAST =====
+function toast(msg) {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+function addNotification(title, body) {
+  const list = document.getElementById('notif-list');
+  const n = document.createElement('div');
+  n.className = 'notif-item';
+  n.innerHTML = `<div class="title">${title}</div><div>${body}</div>`;
+  list.prepend(n);
+}
+
+// ===== FILE EXPLORER =====
+function createFileExplorer(body, opts, winId) {
+  let currentPath = opts.path || ['C:', 'Users', 'User'];
+  body.innerHTML = `
+    <div class="app-file-explorer">
+      <div class="fe-sidebar">
+        <div class="fe-sidebar-item" data-path="C:,Users,User,Desktop">🖥️ Desktop</div>
+        <div class="fe-sidebar-item" data-path="C:,Users,User,Documents">📄 Documents</div>
+        <div class="fe-sidebar-item" data-path="C:,Users,User,Downloads">⬇️ Downloads</div>
+        <div class="fe-sidebar-item" data-path="C:,Users,User,Pictures">🖼️ Pictures</div>
+        <div class="fe-sidebar-item" data-path="C:">💾 Local Disk (C:)</div>
+      </div>
+      <div class="fe-main">
+        <div class="fe-toolbar">
+          <button class="fe-back">←</button>
+          <button class="fe-up">↑</button>
+          <div class="fe-path"></div>
+          <button class="fe-newfolder">+ Folder</button>
+        </div>
+        <div class="fe-content"></div>
+      </div>
+    </div>
+  `;
+  
+  function getNode(path) {
+    let node = OS.fs;
+    for (const p of path) { node = node[p].children || node[p]; if (!node) return null; }
+    return node;
+  }
+  
+  function render() {
+    const node = getNode(currentPath);
+    body.querySelector('.fe-path').textContent = currentPath.join('\\');
+    const content = body.querySelector('.fe-content');
+    content.innerHTML = '';
+    if (!node) { content.textContent = 'Empty'; return; }
+    Object.entries(node).forEach(([name, item]) => {
+      const el = document.createElement('div');
+      el.className = 'fe-item';
+      const icon = item.type === 'folder' ? '📁' : item.ext === 'txt' ? '📄' : item.ext === 'img' ? '🖼️' : '📦';
+      el.innerHTML = `<div class="icon">${icon}</div><div class="name">${name}</div>`;
+      el.addEventListener('dblclick', () => {
+        if (item.type === 'folder') { currentPath.push(name); render(); }
+        else if (item.ext === 'txt') openApp('notepad', { title: name, content: item.content, path: [...currentPath, name] });
+        else if (item.ext === 'img') openApp('imgviewer', { title: name, url: item.url });
+      });
+      el.addEventListener('click', e => {
+        content.querySelectorAll('.fe-item.selected').forEach(x => x.classList.remove('selected'));
+        el.classList.add('selected');
+        e.stopPropagation();
+      });
+      content.appendChild(el);
+    });
+  }
+  
+  body.querySelectorAll('.fe-sidebar-item').forEach(it => {
+    it.addEventListener('click', () => {
+      currentPath = it.dataset.path.split(',');
+      render();
+    });
+  });
+  body.querySelector('.fe-up').addEventListener('click', () => { if (currentPath.length > 1) { currentPath.pop(); render(); } });
+  body.querySelector('.fe-back').addEventListener('click', () => { if (currentPath.length > 1) { currentPath.pop(); render(); } });
+  body.querySelector('.fe-newfolder').addEventListener('click', () => {
+    const name = prompt('Folder name:');
+    if (name) { const node = getNode(currentPath); node[name] = { type: 'folder', children: {} }; render(); toast('Folder created'); }
+  });
+  render();
+}
+
+// ===== NOTEPAD =====
+function createNotepad(body, opts, winId) {
+  body.innerHTML = `
+    <div class="app-notepad">
+      <div class="menubar">
+        <button class="np-new">New</button>
+        <button class="np-save">Save</button>
+        <button class="np-cut">Cut</button>
+        <button class="np-copy">Copy</button>
+        <button class="np-paste">Paste</button>
+        <button class="np-selall">Select All</button>
+      </div>
+      <textarea spellcheck="false">${opts.content || ''}</textarea>
+    </div>
+  `;
+  const ta = body.querySelector('textarea');
+  body.querySelector('.np-new').addEventListener('click', () => { if (confirm('Discard changes?')) ta.value = ''; });
+  body.querySelector('.np-save').addEventListener('click', () => {
+    const name = prompt('Save as:', 'untitled.txt');
+    if (name) {
+      OS.fs.C.children.Users.children.User.children.Documents.children[name] = { type: 'file', ext: 'txt', content: ta.value };
+      toast('Saved to Documents');
+    }
+  });
+  body.querySelector('.np-cut').addEventListener('click', () => { OS.clipboard.text = ta.value.substring(ta.selectionStart, ta.selectionEnd); document.execCommand('cut'); });
+  body.querySelector('.np-copy').addEventListener('click', () => { OS.clipboard.text = ta.value.substring(ta.selectionStart, ta.selectionEnd); document.execCommand('copy'); toast('Copied to clipboard'); });
+  body.querySelector('.np-paste').addEventListener('click', async () => {
+    try { const t = await navigator.clipboard.readText(); ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, 'end'); }
+    catch { ta.setRangeText(OS.clipboard.text, ta.selectionStart, ta.selectionEnd, 'end'); }
+  });
+  body.querySelector('.np-selall').addEventListener('click', () => ta.select());
+}
+
+// ===== CALCULATOR =====
+function createCalculator(body) {
+  body.innerHTML = `
+    <div class="app-calc">
+      <div class="calc-display"><div class="expr"></div><div class="result">0</div></div>
+      <div class="calc-buttons">
+        <button class="calc-btn" data-v="C">C</button>
+        <button class="calc-btn" data-v="">⌫</button>
+        <button class="calc-btn op" data-v="%">%</button>
+        <button class="calc-btn op" data-v="/">÷</button>
+        <button class="calc-btn" data-v="7">7</button>
+        <button class="calc-btn" data-v="8">8</button>
+        <button class="calc-btn" data-v="9">9</button>
+        <button class="calc-btn op" data-v="*">×</button>
+        <button class="calc-btn" data-v="4">4</button>
+        <button class="calc-btn" data-v="5">5</button>
+        <button class="calc-btn" data-v="6">6</button>
+        <button class="calc-btn op" data-v="-">−</button>
+        <button class="calc-btn" data-v="1">1</button>
+        <button class="calc-btn" data-v="2">2</button>
+        <button class="calc-btn" data-v="3">3</button>
+        <button class="calc-btn op" data-v="+">+</button>
+        <button class="calc-btn" data-v="±">±</button>
+        <button class="calc-btn" data-v="0">0</button>
+        <button class="calc-btn" data-v=".">.</button>
+        <button class="calc-btn eq" data-v="=">=</button>
+      </div>
+    </div>
+  `;
+  let expr = '', display = '0';
+  const exprEl = body.querySelector('.expr'), resEl = body.querySelector('.result');
+  function update() { exprEl.textContent = expr; resEl.textContent = display; }
+  body.querySelectorAll('.calc-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      const v = b.dataset.v;
+      if (v === 'C') { expr = ''; display = '0'; }
+      else if (v === '⌫') { expr = expr.slice(0, -1); display = expr || '0'; }
+      else if (v === '=') { try { display = String(eval(expr)); expr = display; } catch { display = 'Error'; expr = ''; } }
+      else if (v === '±') { display = String(-parseFloat(display)); expr = display; }
+      else { expr += v; display = expr; }
+      update();
+    });
+  });
+}
+
+// ===== PAINT =====
+function createPaint(body) {
+  body.innerHTML = `
+    <div class="app-paint">
+      <div class="paint-toolbar">
+        <button class="pt-tool active" data-tool="brush">🖌️ Brush</button>
+        <button class="pt-tool" data-tool="eraser">🧽 Eraser</button>
+        <button class="pt-tool" data-tool="line"> Line</button>
+        <button class="pt-tool" data-tool="rect"> Rect</button>
+        <button class="pt-tool" data-tool="circle"> Circle</button>
+        <input type="color" class="pt-color" value="#000000">
+        <input type="range" class="pt-size" min="1" max="50" value="4">
+        <button class="pt-clear">🗑️ Clear</button>
+        <button class="pt-save">💾 Save</button>
+      </div>
+      <div class="paint-canvas-wrap"><canvas width="800" height="500"></canvas></div>
+    </div>
+  `;
+  const canvas = body.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  let tool = 'brush', color = '#000', size = 4, drawing = false, sx, sy, snapshot;
+  
+  body.querySelectorAll('.pt-tool').forEach(b => b.addEventListener('click', () => {
+    body.querySelectorAll('.pt-tool').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); tool = b.dataset.tool;
+  }));
+  body.querySelector('.pt-color').addEventListener('input', e => color = e.target.value);
+  body.querySelector('.pt-size').addEventListener('input', e => size = parseInt(e.target.value));
+  body.querySelector('.pt-clear').addEventListener('click', () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); });
+  body.querySelector('.pt-save').addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.download = 'paint.png'; link.href = canvas.toDataURL(); link.click();
+    toast('Image saved');
+  });
+  
+  function getPos(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height }; }
+  canvas.addEventListener('mousedown', e => {
+    drawing = true; const p = getPos(e); sx = p.x; sy = p.y;
+    ctx.strokeStyle = tool === 'eraser' ? '#fff' : color;
+    ctx.fillStyle = color; ctx.lineWidth = size; ctx.lineCap = 'round';
+    if (tool === 'brush' || tool === 'eraser') { ctx.beginPath(); ctx.moveTo(sx, sy); }
+    else snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  });
+  canvas.addEventListener('mousemove', e => {
+    if (!drawing) return;
+    const p = getPos(e);
+    if (tool === 'brush' || tool === 'eraser') { ctx.lineTo(p.x, p.y); ctx.stroke(); }
+    else {
+      ctx.putImageData(snapshot, 0, 0);
+      ctx.beginPath();
+      if (tool === 'line') { ctx.moveTo(sx, sy); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+      else if (tool === 'rect') ctx.rect(sx, sy, p.x - sx, p.y - sy);
+      else if (tool === 'circle') { const r = Math.hypot(p.x - sx, p.y - sy); ctx.arc(sx, sy, r, 0, Math.PI * 2); }
+      if (tool !== 'line') ctx.stroke();
+    }
+  });
+  canvas.addEventListener('mouseup', () => drawing = false);
+  canvas.addEventListener('mouseleave', () => drawing = false);
+}
+
+// ===== BROWSER =====
+function createBrowser(body, opts) {
+  body.innerHTML = `
+    <div class="app-browser">
+      <div class="browser-tabs">
+        <div class="browser-tab active"><span>New Tab</span><span class="close-tab">✕</span></div>
+      </div>
+      <div class="browser-toolbar">
+        <button class="br-back">←</button>
+        <button class="br-fwd">→</button>
+        <button class="br-reload">⟳</button>
+        <input class="browser-url" value="${opts.url || 'https://www.wikipedia.org'}" placeholder="Enter URL">
+        <button class="br-go">Go</button>
+      </div>
+      <div class="browser-content"><iframe src="${opts.url || 'https://www.wikipedia.org'}" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe></div>
+    </div>
+  `;
+  const iframe = body.querySelector('iframe');
+  const urlInput = body.querySelector('.browser-url');
+  function go() {
+    let u = urlInput.value.trim();
+    if (!u.startsWith('http')) u = 'https://' + u;
+    urlInput.value = u;
+    iframe.src = u;
+  }
+  body.querySelector('.br-go').addEventListener('click', go);
+  urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  body.querySelector('.br-reload').addEventListener('click', () => iframe.src = iframe.src);
+  body.querySelector('.br-back').addEventListener('click', () => { try { iframe.contentWindow.history.back(); } catch {} });
+  body.querySelector('.br-fwd').addEventListener('click', () => { try { iframe.contentWindow.history.forward(); } catch {} });
+}
+
+// ===== TERMINAL =====
+function createTerminal(body) {
+  body.innerHTML = `<div class="app-terminal"></div>`;
+  const term = body.querySelector('.app-terminal');
+  let cwd = ['C:', 'Users', 'User'];
+  const history = [];
+  let histIdx = -1;
+  
+  function print(text, cls = '') {
+    const line = document.createElement('div');
+    line.className = 'terminal-line' + (cls ? ' ' + cls : '');
+    line.textContent = text;
+    term.appendChild(line);
+  }
+  
+  function prompt() {
+    const line = document.createElement('div');
+    line.className = 'terminal-input-line';
+    line.innerHTML = `<span class="terminal-prompt">${cwd.join('\\')}&gt;</span><input class="terminal-input" autofocus>`;
+    term.appendChild(line);
+    const input = line.querySelector('input');
+    input.focus();
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const cmd = input.value.trim();
+        input.disabled = true;
+        if (cmd) { history.push(cmd); histIdx = history.length; execute(cmd); }
+        prompt();
+        term.scrollTop = term.scrollHeight;
+      } else if (e.key === 'ArrowUp') { if (histIdx > 0) { histIdx--; input.value = history[histIdx]; } e.preventDefault(); }
+      else if (e.key === 'ArrowDown') { if (histIdx < history.length - 1) { histIdx++; input.value = history[histIdx]; } else { histIdx = history.length; input.value = ''; } e.preventDefault(); }
+    });
+  }
+  
+  function getNode(path) {
+    let node = OS.fs;
+    for (const p of path) { node = node[p].children || node[p]; if (!node) return null; }
+    return node;
+  }
+  
+  function execute(cmd) {
+    print(cwd.join('\\') + '> ' + cmd, '');
+    const parts = cmd.split(/\s+/);
+    const c = parts[0].toLowerCase(), args = parts.slice(1);
+    switch (c) {
+      case 'help': print('Commands: help, dir, cd, cls, echo, date, time, ver, whoami, ipconfig, ping, tasklist, exit, mkdir, type, del'); break;
+      case 'dir': case 'ls': {
+        const node = getNode(cwd);
+        if (!node) { print('Directory not found'); break; }
+        Object.entries(node).forEach(([n, it]) => {
+          const d = it.type === 'folder' ? '<DIR>' : (it.content ? it.content.length + ' bytes' : '');
+          print(`${n.padEnd(25)} ${d}`);
+        });
+        break;
+      }
+      case 'cd': {
+        if (!args[0]) { print(cwd.join('\\')); break; }
+        if (args[0] === '..') { if (cwd.length > 1) cwd.pop(); }
+        else { const node = getNode(cwd); if (node && node[args[0]] && node[args[0]].type === 'folder') cwd.push(args[0]); else print('Directory not found'); }
+        break;
+      }
+      case 'cls': case 'clear': term.innerHTML = ''; break;
+      case 'echo': print(args.join(' ')); break;
+      case 'date': print(new Date().toDateString()); break;
+      case 'time': print(new Date().toTimeString()); break;
+      case 'ver': print('QwenOS Version 1.0.2026'); break;
+      case 'whoami': print('qwenos\\user'); break;
+      case 'ipconfig': print('Ethernet adapter:'); print('  IPv4: 192.168.1.100'); print('  Subnet: 255.255.255.0'); print('  Gateway: 192.168.1.1'); print('  DNS: 8.8.8.8'); break;
+      case 'ping': print(`Pinging ${args[0] || 'localhost'}...`); setTimeout(() => { print('Reply: time=12ms TTL=64'); print('Reply: time=11ms TTL=64'); print('Reply: time=13ms TTL=64'); print('Ping statistics: 0% loss'); }, 300); break;
+      case 'tasklist': {
+        print('PID'.padEnd(8) + 'Name'.padEnd(25) + 'Memory');
+        OS.windows.forEach((w, id) => {
+          print(id.padEnd(8) + w.title.padEnd(25) + (Math.floor(Math.random() * 50 + 10) + ' MB'));
+        });
+        break;
+      }
+      case 'mkdir': {
+        if (!args[0]) { print('Usage: mkdir <name>'); break; }
+        const node = getNode(cwd); node[args[0]] = { type: 'folder', children: {} }; print('Directory created'); break;
+      }
+      case 'type': case 'cat': {
+        if (!args[0]) { print('Usage: type <file>'); break; }
+        const node = getNode(cwd);
+        if (node && node[args[0]] && node[args[0]].type === 'file') print(node[args[0]].content);
+        else print('File not found');
+        break;
+      }
+      case 'del': case 'rm': {
+        if (!args[0]) { print('Usage: del <file>'); break; }
+        const node = getNode(cwd);
+        if (node && node[args[0]]) { delete node[args[0]]; print('Deleted'); }
+        else print('Not found');
+        break;
+      }
+      case 'exit': closeWindow(body.closest('.window').id); break;
+      default: print(`'${c}' is not recognized. Type 'help' for commands.`);
+    }
+  }
+  
+  print('QwenOS Terminal [Version 1.0.2026]');
+  print('(c) 2026 Qwen Studio. All rights reserved.');
+  print('');
+  prompt();
+  term.addEventListener('click', () => { const i = term.querySelector('input:not([disabled])'); if (i) i.focus(); });
+}
+
+// ===== SETTINGS =====
+function createSettings(body) {
+  body.innerHTML = `
+    <div class="app-settings">
+      <div class="settings-sidebar">
+        <div class="settings-item active" data-s="system">💻 System</div>
+        <div class="settings-item" data-s="display">️ Display</div>
+        <div class="settings-item" data-s="sound">🔊 Sound</div>
+        <div class="settings-item" data-s="network">📶 Network</div>
+        <div class="settings-item" data-s="personal">🎨 Personalization</div>
+        <div class="settings-item" data-s="apps">📦 Apps</div>
+        <div class="settings-item" data-s="accounts">👤 Accounts</div>
+        <div class="settings-item" data-s="privacy">🔒 Privacy</div>
+        <div class="settings-item" data-s="update">🔄 Update</div>
+        <div class="settings-item" data-s="about">️ About</div>
+      </div>
+      <div class="settings-content"></div>
+    </div>
+  `;
+  const content = body.querySelector('.settings-content');
+  const pages = {
+    system: `<h2>System</h2>
+      <div class="settings-card">
+        <div class="settings-row"><span>Device name</span><span>QWEN-PC</span></div>
+        <div class="settings-row"><span>Processor</span><span>Qwen Virtual CPU @ 3.2GHz</span></div>
+        <div class="settings-row"><span>RAM</span><span>8.0 GB</span></div>
+        <div class="settings-row"><span>System type</span><span>64-bit OS</span></div>
+      </div>`,
+    display: `<h2>Display</h2>
+      <div class="settings-card">
+        <div class="settings-row"><span>Resolution</span><span>1920 × 1080</span></div>
+        <div class="settings-row"><span>Scale</span><span>100%</span></div>
+        <div class="settings-row"><span>Night light</span><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+        <div class="settings-row"><span>HDR</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      </div>`,
+    sound: `<h2>Sound</h2>
+      <div class="settings-card">
+        <div class="settings-row"><span>Output volume</span><input type="range" min="0" max="100" value="60" style="accent-color:#60a5fa"></div>
+        <div class="settings-row"><span>Input volume</span><input type="range" min="0" max="100" value="70" style="accent-color:#60a5fa"></div>
+        <div class="settings-row"><span>Output device</span><span>Qwen Audio (Default)</span></div>
+      </div>`,
+    network: `<h2>Network & Internet</h2>
+      <div class="settings-card">
+        <div class="settings-row"><span>Wi-Fi</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="settings-row"><span>Connected to</span><span>QwenOS-Network</span></div>
+        <div class="settings-row"><span>IP Address</span><span>192.168.1.100</span></div>
+        <div class="settings-row"><span>Airplane mode</span><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+      </div>`,
+    personal: `<h2>Personalization</h2>
+      <div class="settings-card">
+        <div class="settings-row"><span>Background</span><span>QwenOS Bloom</span></div>
+        <div class="settings-row"><span>Theme</span><span>Dark</span></div>
+        <div class="settings-row"><span>Accent color</span><div style="width:24px;height:24px;background:#60a5fa;border-radius:4px"></div></div>
+      </div>`,
+    apps: `<h2>Apps</h2>
+      <div class="settings-card">
+        <div class="settings-row"><span>File Explorer</span><span>System</span></div>
+        <div class="settings-row"><span>Notepad</span><span>1.2 MB</span></div>
+        <div class="settings-row"><span>Calculator</span><span>0.8 MB</span></div>
+        <div class="settings-row"><span>Paint</span><span>2.1 MB</span></div>
+        <div class="settings-row"><span>Browser</span><span>45 MB</span></div>
+        <div class="settings-row"><span>Terminal</span><span>1.5 MB</span></div>
+      </div>`,
+    accounts: `<h2>Accounts</h2>
+      <div class="settings-card">
+        <div class="settings-row"><span>User name</span><span>User</span></div>
+        <div class="settings-row"><span>Account type</span><span>Administrator</span></div>
+        <div class="settings-row"><span>Email</span><span>user@qwenos.local</span></div>
+        <div class="settings-row"><span>Sign-in options</span><span>Password</span></div>
+      </div>`,
+    privacy: `<h2>Privacy & Security</h2>
+      <div class="settings-card">
+        <div class="settings-row"><span>Location</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="settings-row"><span>Camera</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="settings-row"><span>Microphone</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="settings-row"><span>Firewall</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      </div>`,
+    update: `<h2>Windows Update</h2>
+      <div class="settings-card">
+        <div class="settings-row"><span>Status</span><span style="color:#4ade80">✓ Up to date</span></div>
+        <div class="settings-row"><span>Last checked</span><span>${new Date().toLocaleString()}</span></div>
+        <div class="settings-row"><span>Version</span><span>QwenOS 1.0.2026</span></div>
+      </div>`,
+    about: `<h2>About</h2>
+      <div class="settings-card">
+        <div class="settings-row"><span>Edition</span><span>QwenOS Pro</span></div>
+        <div class="settings-row"><span>Version</span><span>1.0.2026</span></div>
+        <div class="settings-row"><span>Build</span><span>26100.1</span></div>
+        <div class="settings-row"><span>Copyright</span><span>© 2026 Qwen Studio</span></div>
+      </div>`
+  };
+  function show(key) { content.innerHTML = pages[key]; }
+  body.querySelectorAll('.settings-item').forEach(it => {
+    it.addEventListener('click', () => {
+      body.querySelectorAll('.settings-item').forEach(x => x.classList.remove('active'));
+      it.classList.add('active');
+      show(it.dataset.s);
+    });
+  });
+  show('system');
+}
+
+// ===== TASK MANAGER =====
+function createTaskManager(body) {
+  body.innerHTML = `
+    <div class="app-taskmgr">
+      <div class="taskmgr-tabs">
+        <div class="taskmgr-tab active" data-t="proc">Processes</div>
+        <div class="taskmgr-tab" data-t="perf">Performance</div>
+      </div>
+      <div class="taskmgr-content"></div>
+    </div>
+  `;
+  const content = body.querySelector('.taskmgr-content');
+  function renderProc() {
+    let html = '<div class="taskmgr-row taskmgr-header"><span>Name</span><span>CPU</span><span>Memory</span><span>Disk</span></div>';
+    OS.windows.forEach((w, id) => {
+      html += `<div class="taskmgr-row"><span>${APPS[w.appId].icon} ${w.title}</span><span>${(Math.random()*5).toFixed(1)}%</span><span>${Math.floor(Math.random()*50+10)} MB</span><span>${(Math.random()*2).toFixed(1)} MB/s</span></div>`;
+    });
+    html += `<div class="taskmgr-row"><span>️ System</span><span>1.2%</span><span>128 MB</span><span>0.5 MB/s</span></div>`;
+    content.innerHTML = html;
+  }
+  function renderPerf() {
+    content.innerHTML = `
+      <div class="settings-card">
+        <div class="settings-row"><span>CPU Usage</span><span>${Math.floor(Math.random()*30+10)}%</span></div>
+        <div class="settings-row"><span>Memory Usage</span><span>${Math.floor(Math.random()*40+30)}% / 8 GB</span></div>
+        <div class="settings-row"><span>Disk Usage</span><span>${Math.floor(Math.random()*20+5)}%</span></div>
+        <div class="settings-row"><span>Network</span><span>↓ ${(Math.random()*10).toFixed(1)} MB/s ↑ ${(Math.random()*2).toFixed(1)} MB/s</span></div>
+        <div class="settings-row"><span>GPU Usage</span><span>${Math.floor(Math.random()*25+5)}%</span></div>
+      </div>
+    `;
+  }
+  body.querySelectorAll('.taskmgr-tab').forEach(t => {
+    t.addEventListener('click', () => {
+      body.querySelectorAll('.taskmgr-tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      t.dataset.t === 'proc' ? renderProc() : renderPerf();
+    });
+  });
+  renderProc();
+  const iv = setInterval(() => { if (body.querySelector('.taskmgr-tab.active').dataset.t === 'proc') renderProc(); else renderPerf(); }, 2000);
+  body.closest('.window').addEventListener('remove', () => clearInterval(iv));
+}
+
+// ===== ABOUT =====
+function createAbout(body) {
+  body.innerHTML = `
+    <div class="app-about">
+      <div class="logo-big">🪟</div>
+      <h1>QwenOS</h1>
+      <div class="version">Version 1.0.2026 (Build 26100.1)</div>
+      <div class="info">
+        <strong>System Information</strong><br>
+        Edition: QwenOS Pro<br>
+        Processor: Qwen Virtual CPU @ 3.2GHz<br>
+        RAM: 8.0 GB<br>
+        System type: 64-bit operating system<br>
+        Graphics: Qwen Virtual GPU<br>
+        <br>
+        <strong>Features</strong><br>
+        ✓ Window Manager with drag/resize/snap<br>
+        ✓ File Explorer with virtual filesystem<br>
+        ✓ Terminal with command interpreter<br>
+        ✓ Web Browser with iframe rendering<br>
+        ✓ Paint with drawing tools<br>
+        ✓ Calculator, Notepad, Settings<br>
+        ✓ Task Manager<br>
+        ✓ Notification Center<br>
+        ✓ Clipboard system<br>
+        ✓ Context menus<br>
+        <br>
+        © 2026 Qwen Studio. All rights reserved.
+      </div>
+    </div>
+  `;
+}
+
+// ===== IMAGE VIEWER =====
+function createImageViewer(body, opts) {
+  body.innerHTML = `
+    <div class="app-imgviewer">
+      <div class="imgviewer-toolbar">
+        <button onclick="this.closest('.app-imgviewer').querySelector('img').style.transform='scale(1.2)'">🔍+ Zoom In</button>
+        <button onclick="this.closest('.app-imgviewer').querySelector('img').style.transform='scale(0.8)'">🔍- Zoom Out</button>
+        <button onclick="this.closest('.app-imgviewer').querySelector('img').style.transform='scale(1)'">⊡ Reset</button>
+      </div>
+      <div class="imgviewer-content"><img src="${opts.url}" style="max-width:100%;max-height:100%;transition:transform 0.2s"></div>
+    </div>
+  `;
+}
+
+// ===== START =====
+bootSequence();
+</script>
+<style>
+/* ===== AIGoOK OS chat layer : transparent glass ===== */
+:root{--oc-accent:#c4b5fd}
+.oc-chat{
+  position:fixed;z-index:9000;color:#fff;
+  font:12px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:rgba(255,255,255,.10);
+  backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);
+  border:1px solid rgba(255,255,255,.34);border-radius:16px;overflow:hidden;
+  box-shadow:0 24px 50px -24px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.42);
+  transition:opacity .22s,transform .22s,background .22s;
+}
+/* Bot 01 + Bot 02 : compact side agents */
+.oc-chat.bot01{left:16px;top:168px;width:238px;--bot:#4ade80;border-top:2px solid #4ade80}
+.oc-chat.bot02{right:16px;top:168px;width:238px;--bot:#60a5fa;border-top:2px solid #60a5fa}
+/* Bot 03 : file keeper — sits under Bot 02 */
+.oc-chat.bot03{right:16px;top:310px;width:238px;--bot:#f59e0b;border-top:2px solid #f59e0b}
+/* Main orchestrator : real size, centered in the app */
+.oc-chat.main{left:50%;transform:translateX(-50%) translateY(-50%);top:50%;width:600px;max-width:92vw;height:128px;--bot:#c4b5fd;border-top:2px solid var(--oc-accent);border-radius:18px}
+.oc-chat.main .oc-log{height:0;padding:0;border:0}
+.oc-chat.main .oc-head{padding:7px 10px;border-bottom:0}
+.oc-main-body{display:flex;flex-direction:column;flex:1;padding:0 10px 8px;gap:4px}
+.oc-main-body textarea{flex:1;min-height:0;background:transparent;border:0;color:#fff;font:13px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;outline:none;resize:none}
+.oc-main-body textarea::placeholder{color:rgba(255,255,255,.55)}
+.oc-main-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+.oc-chips{display:flex;gap:6px}
+.oc-chips button{border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.08);color:#fff;font-size:10px;padding:4px 9px;cursor:pointer}
+.oc-chips button:hover{background:rgba(255,255,255,.18)}
+.oc-send{width:30px;height:30px;border:0;border-radius:50%;background:var(--oc-accent);color:#12101d;font-size:11px;font-weight:850;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.oc-chat.main.min{height:34px}
+.oc-chat.bot01.min,.oc-chat.bot02.min,.oc-chat.bot03.min{height:30px}
+.oc-chat.min .oc-log,.oc-chat.min .oc-form{display:none}
+body.oc-solid .oc-chat{background:rgba(18,20,32,.88)}
+body:not(.oc-ready) .oc-chat{display:none !important}
+.oc-head{display:flex;align-items:center;gap:7px;padding:6px 9px;cursor:grab;user-select:none;background:linear-gradient(90deg,rgba(255,255,255,.16),rgba(255,255,255,.03));border-bottom:1px solid rgba(255,255,255,.2)}
+.oc-head:active{cursor:grabbing}
+.oc-dot{width:8px;height:8px;border-radius:50%;background:var(--bot);box-shadow:0 0 0 4px rgba(255,255,255,.12);flex:0 0 auto}
+.oc-title{flex:1;min-width:0;font-size:10px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-badge{font-size:8px;letter-spacing:.08em;opacity:.72;white-space:nowrap}
+.oc-min{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:6px;width:19px;height:19px;font-size:11px;line-height:1;flex:0 0 auto}
+.oc-min:hover{background:rgba(255,255,255,.35)}
+.oc-log{height:62px;overflow:auto;padding:5px 7px;display:flex;flex-direction:column;gap:3px;font-size:10.5px}
+.oc-msg{padding:5px 8px;border-radius:9px;font-size:11px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16)}
+.oc-msg.user{align-self:flex-end;background:rgba(var(--oc-rgb,196,181,253),.28);border-color:transparent}
+.oc-msg.bot01{align-self:flex-start;border-left:2px solid #4ade80}
+.oc-msg.bot02{align-self:flex-start;border-left:2px solid #60a5fa}
+.oc-msg.main{align-self:flex-start;border-left:2px solid var(--oc-accent)}
+.oc-form{display:flex;gap:6px;padding:8px;border-top:1px solid rgba(255,255,255,.2)}
+.oc-form input{flex:1;min-width:0;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:9px;padding:6px 9px;color:#fff;font-size:11px;outline:none}
+.oc-form input::placeholder{color:rgba(255,255,255,.55)}
+.oc-form input:focus{background:rgba(255,255,255,.22);border-color:var(--bot)}
+.oc-form button{border:0;border-radius:9px;background:var(--bot);color:#0b1220;padding:0 11px;font-size:10px;font-weight:850;letter-spacing:.06em}
+.oc-portfolio-btn{display:inline-flex;align-items:center;gap:7px;margin:4px;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font-size:12px;font-weight:650}
+.oc-portfolio-btn:hover{background:rgba(255,255,255,.2)}
+.oc-hint{font-size:11px;opacity:.75;padding:4px 8px}
+</style>
+
+<div class="oc-chat bot01" id="oc-bot01" data-page-node-id="1aePlFEpGrVxAeSJRyeqiY">
+  <div class="oc-head" id="oc-head-bot01" data-page-node-id="ldc85lFB6pWslDJ2Aepq24"><span class="oc-dot" data-page-node-id="MDykd1hDEe8Aa0oTTxJ2gO"></span><span class="oc-title" data-page-node-id="okzFWtu7MtX8Q6GesLIwkc">Bot 01 · Computer</span><span class="oc-badge" data-page-node-id="DBFhD4gZ6APltO8mETsjwo">green</span><button class="oc-min" data-min="bot01" aria-label="Minimize" data-page-node-id="em7AgIgpcf8NFehUTXlG9b">–</button></div>
+  <div class="oc-log" id="oc-log-bot01" data-page-node-id="DeMTzc90q0cIZ7rIHqGtSb"></div>
+  <form class="oc-form" id="oc-form-bot01" data-page-node-id="UjrPvIH9bkPr3QedJn4dhe"><input id="oc-input-bot01" placeholder="open notepad · tile · run dir" autocomplete="off" data-page-node-id="OjSgIgt54hgGw8366Ta8mA"><button type="submit" data-page-node-id="APlGjHBw7jP7tWCAcQHaeN">Run</button></form>
+</div>
+
+<div class="oc-chat bot02" id="oc-bot02" data-page-node-id="lGln2OGN6GKeqRPUpJFhSZ">
+  <div class="oc-head" id="oc-head-bot02" data-page-node-id="Q9oDbYSwX5smH8yoDrUj96"><span class="oc-dot" data-page-node-id="MfWlKexKTYU9X5qCJanQdO"></span><span class="oc-title" data-page-node-id="Rvajjsg4kuxewbDDBGtiuo">Bot 02 · Designer</span><span class="oc-badge" data-page-node-id="gHjDGCRKlIzrtzDvcdGt4K">blue</span><button class="oc-min" data-min="bot02" aria-label="Minimize" data-page-node-id="UWwxF6wCvoE4dS4xGhWIUA">–</button></div>
+  <div class="oc-log" id="oc-log-bot02" data-page-node-id="ujx4t2WDNLJlpmzWVSi5iA"></div>
+  <form class="oc-form" id="oc-form-bot02" data-page-node-id="bNzkor9ytBIVzaa2JrVR4p"><input id="oc-input-bot02" placeholder="theme green · wallpaper · icons" autocomplete="off" data-page-node-id="r7Nv4v5xD3pNP1Y8UGlHlj"><button type="submit" data-page-node-id="5iYeC92mK9k77Q6chlmtHi">Apply</button></form>
+</div>
+
+<div class="oc-chat bot03" id="oc-bot03" data-page-node-id="l16oPefiOVbdy6jiqpsozS">
+  <div class="oc-head" id="oc-head-bot03" data-page-node-id="621yiPSM2AU1qUPs9Fw5jy"><span class="oc-dot" data-page-node-id="u5Z2sZDIGaQcdFTUyNCkDs"></span><span class="oc-title" data-page-node-id="1qeuBlAbAe4mxm6R6lIYcb">Bot 03 · Files</span><span class="oc-badge" data-page-node-id="sBMakaBzHdMyoIgy9rPPIh">amber</span><button class="oc-min" data-min="bot03" aria-label="Minimize" data-page-node-id="1ny1bTGdiJFglN2y07oiIh">–</button></div>
+  <div class="oc-log" id="oc-log-bot03" data-page-node-id="2Kwovh1Hq00yrcSEUxWWyP"></div>
+  <form class="oc-form" id="oc-form-bot03" data-page-node-id="PInao0x46dlDMx3YvRyjgF"><input id="oc-input-bot03" placeholder="ls · mkdir Notes · rm draft.txt" autocomplete="off" data-page-node-id="pxWnbXzjJfG8yHje4y6SpJ"><button type="submit" data-page-node-id="hRvpg86nHi2TiIhSAsiD95">Do</button></form>
+</div>
+
+<div class="oc-chat main" id="oc-main" data-page-node-id="khLk0f3nYCR2GaQo2OFMBi">
+  <div class="oc-head" id="oc-head-main" data-page-node-id="Pf6MqKSiTCO6Wc5XMNvKYZ"><span class="oc-dot" style="background:var(--oc-accent)" data-page-node-id="R37vfkc0WAI1vh9Ep5Wc6F"></span><span class="oc-title" data-page-node-id="TgCG53WGWyJSvcvC8t5GeE">Main · Orchestrator</span><span class="oc-badge" id="oc-main-status" data-page-node-id="QdqiTBGywbkhND6HM4R4xw">controls green + blue + amber</span><button class="oc-min" data-min="main" aria-label="Minimize" data-page-node-id="rXTamLUbqh3166J8rQJxg0">–</button></div>
+  <div class="oc-main-body" data-page-node-id="TnMuWnWwCNxyCFHcA5zygu">
+    <textarea id="oc-input-main" placeholder="What do you want to know..." autocomplete="off"></textarea>
+    <div class="oc-main-actions" data-page-node-id="LZd7jDyhyOuLVEY1neVOBp">
+      <div class="oc-chips" data-page-node-id="QfnjRvg0t7qcvaghYtCLtI">
+        <button type="button" data-fill="Think bigger" data-page-node-id="3NKZSXkY03J4VAlRsTt0C0">💡 Think Bigger</button>
+        <button type="button" data-fill="Deep research" data-page-node-id="4714z3E9GMlhtA9mGbWGp4">🔍 Deep Research</button>
+        <button type="button" data-fill="More" data-page-node-id="IiRjNaliFECNkXEP8h7Mbd">⋯ More</button>
+      </div>
+      <button class="oc-send" type="submit" form="oc-form-main" data-page-node-id="l1ZVWsD4sOACAEIZp8YtiM">Go</button>
+    </div>
+  </div>
+  <form class="oc-form" id="oc-form-main" style="display:none" data-page-node-id="QGyhE9lhlGPBNLePVWp5XA"><input id="oc-input-main-hidden" autocomplete="off" data-page-node-id="ImfO59zanHvZFDEC8GDl3L"></form>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ===== portfolio app registry ===== */
+const PORTFOLIO=[
+  {id:'art-gallery',name:'Art Gallery',icon:'🖼️',path:'../art-gallery/index.html',w:1040,h:700},
+  {id:'markdown-editor',name:'WorkBuddy Markdown Editor',icon:'✍️',path:'../markdown-editor/index.html',w:1060,h:720},
+  {id:'workroom',name:'WorkRoom',icon:'📄',path:'../workroom/index.html',w:1060,h:720},
+  {id:'devspace',name:'DevSpace',icon:'💻',path:'../devspace-local/index.html',w:1060,h:720},
+  {id:'e2b-explainer',name:'E2B Explained',icon:'📦',path:'../e2b-explainer/index.html',w:900,h:660},
+  {id:'cinematic',name:'Cinematic Set',icon:'🎬',folder:true,w:860,h:620}
+];
+const CINEMATIC=[
+  {name:'Yunjian Mountain Retreat',path:'../yunjian/index.html'},
+  {name:'Monument — The Art of the Drive',path:'../monument/index.html'},
+  {name:'Stratos — The Flight Journal',path:'../stratos/index.html'},
+  {name:'Verdant — The Flower Shop',path:'../verdant/index.html'},
+  {name:'Pelagic — Notes from the Blue',path:'../pelagic/index.html'},
+  {name:'Wild Current',path:'../wild-current/index.html'},
+  {name:'After Hours',path:'../after-hours/index.html'},
+  {name:'Forest Atlas',path:'../forest-atlas/index.html'}
+];
+function ocAppUrl(path){return path;}
+/* a portfolio app that is not deployed next to this page shows an honest notice instead of a 404 */
+function ocMissingNotice(title){
+  const html='<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#0f172a;color:#e2e8f0;font:13px/1.6 ui-sans-serif,system-ui,sans-serif;text-align:center;padding:24px">'
+    +'<div style="font-size:34px">📦</div>'
+    +'<div style="font-weight:800;font-size:15px">'+title+' is not in this build</div>'
+    +'<div style="max-width:380px;opacity:.75">This OS is deployed as a standalone page. The app lives in the full portfolio library, not here.</div>'
+    +'</div>';
+  return 'data:text/html;charset=utf-8,'+encodeURIComponent(html);
+}
+/* set true when this page is deployed without its sibling app folders */
+const OC_STANDALONE = true;
+function ocOpenPortfolio(item){
+  if(item.folder){
+    return openApp('portfolio',{title:'Cinematic Set',width:item.w,height:item.h,folder:true});
+  }
+  const url = OC_STANDALONE ? ocMissingNotice(item.name) : ocAppUrl(item.path);
+  return openApp('portfolio',{title:item.name,width:item.w,height:item.h,url:url});
+}
+APPS['portfolio']={name:'Portfolio App',icon:'📦',create:function(body,opts){
+  body.style.padding='0';body.style.overflow='hidden';
+  if(opts.folder){
+    body.innerHTML='<div class="oc-hint" style="font-size:13px;padding:14px">Our constructive apps — double-click to open a real window.</div><div style="padding:0 10px 14px">'+CINEMATIC.map(function(c){return '<button class="oc-portfolio-btn" data-path="'+c.path+'" data-name="'+c.name+'">🎬 '+c.name+'</button>';}).join('')+'</div>';
+    body.querySelectorAll('[data-path]').forEach(function(b){b.addEventListener('click',function(){openApp('portfolio',{title:b.dataset.name,width:1040,height:700,url:OC_STANDALONE?ocMissingNotice(b.dataset.name):ocAppUrl(b.dataset.path)});});});
+    return;
+  }
+  body.innerHTML='<iframe src="'+opts.url+'" title="'+opts.title+'" style="width:100%;height:100%;border:0;background:#fff"></iframe>';
+}};
+/* extra desktop icons — Windows-style file row across the top of the desktop */
+function ocAddDesktopIcons(){
+  const box=document.getElementById('desktop-icons');
+  if(!box)return;
+  /* stock icons must be present first; if the desktop was re-rendered, let it settle */
+  if(box.children.length===0)return;
+  var have=box.querySelectorAll('[data-oc-icon]').length;
+  if(have>=6)return;
+  box.querySelectorAll('[data-oc-icon]').forEach(function(n){n.remove();});
+  const extras=[{name:'Art Gallery',icon:'🖼️',item:PORTFOLIO[0]},{name:'Markdown Editor',icon:'✍️',item:PORTFOLIO[1]},{name:'WorkRoom',icon:'📄',item:PORTFOLIO[2]},{name:'DevSpace',icon:'💻',item:PORTFOLIO[3]},{name:'E2B Explained',icon:'📦',item:PORTFOLIO[4]},{name:'Cinematic Set',icon:'🎬',item:PORTFOLIO[5]}];
+  extras.forEach(function(x){
+    const el=document.createElement('div');el.className='desktop-icon';el.setAttribute('data-oc-icon',x.item.id);
+    el.innerHTML='<div class="icon">'+x.icon+'</div><div class="label">'+x.name+'</div>';
+    el.addEventListener('dblclick',function(){ocOpenPortfolio(x.item);});
+    el.addEventListener('click',function(e){document.querySelectorAll('.desktop-icon.selected').forEach(function(i){i.classList.remove('selected');});el.classList.add('selected');e.stopPropagation();});
+    box.appendChild(el);
+  });
+}
+window.ocAddDesktopIcons=ocAddDesktopIcons;
+function ocEnsureIcons(){try{ocAddDesktopIcons();}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(ocEnsureIcons,2200);});
+else setTimeout(ocEnsureIcons,600);
+setInterval(ocEnsureIcons,900);
+
+/* show chat panels only after the desktop is unlocked */
+(function(){
+  const _orig=window.initDesktop;
+  if(typeof _orig==='function'){
+    window.initDesktop=function(){const r=_orig.apply(this,arguments);document.body.classList.add('oc-ready');return r;};
+  }
+  /* in case desktop is already visible */
+  if(document.getElementById('desktop')&&document.getElementById('desktop').style.display==='block'){document.body.classList.add('oc-ready');}
+})();
+/* ===== chat engine ===== */
+function ocSay(which,role,text){
+  const log=document.getElementById('oc-log-'+which);
+  if(!log){
+    /* main panel has no log; show a transient status toast if desired */
+    const status=document.getElementById('oc-main-status');
+    if(status)status.textContent=(role==='user'?'You':'Main')+' · '+text;
+    return;
+  }
+  const el=document.createElement('div');
+  el.className='oc-msg '+role;
+  const prefix=role==='user'?'You':(which==='bot01'?'Bot 01':which==='bot02'?'Bot 02':which==='bot03'?'Bot 03':'Main');
+  el.textContent=prefix+' · '+text;log.appendChild(el);log.scrollTop=log.scrollHeight;
+}
+const ALIAS={
+  'notepad':'notepad','notes':'notepad','terminal':'terminal','cmd':'terminal','command prompt':'terminal',
+  'explorer':'file-explorer','file explorer':'file-explorer','files':'file-explorer',
+  'calculator':'calculator','calc':'calculator','paint':'paint','browser':'browser',
+  'settings':'settings','task manager':'taskmgr','about':'about','image viewer':'imgviewer',
+  'art gallery':'art-gallery','gallery':'art-gallery','markdown':'markdown-editor','markdown editor':'markdown-editor',
+  'workroom':'workroom','devspace':'devspace','e2b':'e2b-explainer','cinematic':'cinematic','cinematic set':'cinematic'
+};
+function ocResolve(name){
+  const key=String(name||'').trim().toLowerCase();const id=ALIAS[key]||key;
+  if(OS.windows&&APPS[id])return {stock:id};
+  const p=PORTFOLIO.find(function(x){return x.id===id;});
+  if(p)return {portfolio:p};
+  return null;
+}
+function ocLaunch(name){
+  const r=ocResolve(name);if(!r)return false;
+  if(r.portfolio)ocOpenPortfolio(r.portfolio);else openApp(r.stock);return true;
+}
+function ocWindowsFor(name){
+  const r=ocResolve(name);if(!r)return [];
+  return Array.from(OS.windows.entries()).filter(function(e){
+    const w=e[1];
+    if(r.portfolio)return w.appId==='portfolio'&&(w.title||'').toLowerCase().indexOf(r.portfolio.name.toLowerCase().split(' ')[0])>-1;
+    return w.appId===r.stock;
+  });
+}
+function ocTile(){
+  const wins=Array.from(OS.windows.values()).filter(function(w){return !w.minimized;});
+  if(!wins.length)return 0;
+  const cols=Math.ceil(Math.sqrt(wins.length)),cw=Math.floor((window.innerWidth-40)/cols),ch=Math.floor((window.innerHeight-110)/Math.ceil(wins.length/cols));
+  wins.forEach(function(w,i){const c=i%cols,r=Math.floor(i/cols);w.el.style.left=(20+c*cw)+'px';w.el.style.top=(20+r*ch)+'px';w.el.style.width=(cw-12)+'px';w.el.style.height=(ch-12)+'px';});
+  return wins.length;
+}
+function ocCascade(){
+  const wins=Array.from(OS.windows.values()).filter(function(w){return !w.minimized;});
+  wins.forEach(function(w,i){w.el.style.left=(60+i*34)+'px';w.el.style.top=(40+i*28)+'px';w.el.style.width='720px';w.el.style.height='480px';});
+  return wins.length;
+}
+function ocTerminalCommand(cmd){
+  ocLaunch('terminal');
+  const win=Array.from(OS.windows.values()).filter(function(w){return w.appId==='terminal';}).pop();
+  if(!win)return false;
+  const input=win.el.querySelector('.terminal-input');if(!input)return false;
+  input.value=cmd;input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));return true;
+}
+function ocRun(which,raw){
+  const text=String(raw||'').trim();if(!text)return;ocSay(which,'user',text);
+  const low=text.toLowerCase();
+  if(which==='main'){
+    if(/workspace|set ?up|build|prepare/i.test(low)){
+      ocLaunch('Art Gallery');ocLaunch('Markdown Editor');ocLaunch('WorkRoom');
+      const n=ocTile();ocRun('bot02','theme green');
+      return ocSay('main','bot','Built a workspace: Art Gallery + Markdown Editor + WorkRoom, '+n+' windows tiled, green accent applied.');
+    }
+    if(/^(ls|dir)\b|^list (my )?files|^find \w+|^(show|what.*in) (my )?(files|folders?)|^\w+ files$/.test(low))return ocRun('bot03',text);
+    if(/theme|wallpaper|color|colour|icon|transparen|appearance|chat/.test(low))return ocRun('bot02',text);
+    if(/open|launch|start|close|window|tile|cascade|focus|run|terminal|app|maximi|minimi/.test(low))return ocRun('bot01',text);
+    if(/file|folder|directory|save|write|delete|rename|notepad|document/.test(low))return ocRun('bot03',text);
+    return ocSay('main','bot','Give a brief like "set up a design workspace", "open devspace and tile", or "list my files". I route OS actions to Bot 01, appearance to Bot 02, files to Bot 03.');
+  }
+  if(which==='bot01'){
+    if(/^(help|\?)$/.test(low))return ocSay(which,'bot','I can: open <app>, close <app>, close all, minimize all, focus <app>, maximize <app>, tile, cascade, list windows, run <terminal command>. Apps: notepad, terminal, explorer, calculator, paint, browser, settings, art gallery, markdown editor, workroom, devspace, e2b, cinematic.');
+    if(/^(close all|clear all|exit all)$/.test(low)){Array.from(OS.windows.keys()).forEach(closeWindow);return ocSay(which,'bot','Closed every window.');}
+    if(/^minimi[sz]e all$/.test(low)){Array.from(OS.windows.values()).forEach(minimizeWindow);return ocSay(which,'bot','Minimized every window.');}
+    if(/^list windows$/.test(low)){const w=Array.from(OS.windows.values());return ocSay(which,'bot',w.length?w.map(function(x,i){return (i+1)+'. '+x.title;}).join(' | '):'No open windows.');}
+    if(/^(tile|arrange windows)$/.test(low))return ocSay(which,'bot','Tiled '+ocTile()+' windows.');
+    if(/^cascade$/.test(low))return ocSay(which,'bot','Cascaded '+ocCascade()+' windows.');
+    if(/^run (.+)$/.test(low)){const cmd=text.replace(/^run\s+/i,'');return ocSay(which,'bot',ocTerminalCommand(cmd)?'Ran "'+cmd+'" in Terminal.':'Could not reach Terminal.');}
+    if(/^close (.+)$/.test(low)){const name=text.replace(/^close\s+/i,''),ws=ocWindowsFor(name);if(!ws.length)return ocSay(which,'bot','No open window for "'+name+'".');ws.forEach(function(w){closeWindow(w[0]);});return ocSay(which,'bot','Closed '+ws.length+' window(s) for '+name+'.');}
+    if(/^maximi[sz]e (.+)$/.test(low)){const ws=ocWindowsFor(text.replace(/^maximi[sz]e\s+/i,''));if(!ws.length)return ocSay(which,'bot','No window found.');focusWindow(ws[0][0]);toggleMaximize(ws[0][0]);return ocSay(which,'bot','Maximized the window.');}
+    if(/^focus (.+)$/.test(low)){const ws=ocWindowsFor(text.replace(/^focus\s+/i,''));if(!ws.length)return ocSay(which,'bot','No window found.');focusWindow(ws[0][0]);return ocSay(which,'bot','Focused '+ws[0][1].title+'.');}
+    if(/^(open|launch|start) (.+)$/.test(low)){const name=text.replace(/^(open|launch|start)\s+/i,'');return ocSay(which,'bot',ocLaunch(name)?'Opened '+name+'.':'Unknown app "'+name+'". Try "help".');}
+    return ocSay(which,'bot','I control the OS locally. Try "open devspace", "tile", "close all", "run dir", or "help".');
+  }
+  /* bot02 designer */
+  if(/^(help|\?)$/.test(low))return ocSay(which,'bot','I can: wallpaper local|abstract, theme green|blue|purple|amber, icons compact|sparse|hide|show, transparency on|off, chat small|large, reset appearance.');
+  if(/^wallpaper (.+)$/.test(low)){
+    const v=text.replace(/^wallpaper\s+/i,'').toLowerCase(),d=document.getElementById('desktop');
+    if(v==='local'||v==='photo'){d.style.background="url('wallpaper.jpg') center/cover no-repeat";return ocSay(which,'bot','Applied the local wallpaper.');}
+    if(v==='abstract'||v==='gradient'){d.style.background='radial-gradient(circle at 20% 15%,#1e3a8a,transparent 55%),linear-gradient(140deg,#0f172a,#4c1d95 60%,#0f766e)';return ocSay(which,'bot','Applied an abstract gradient wallpaper.');}
+    return ocSay(which,'bot','Use "wallpaper local" or "wallpaper abstract".');
+  }
+  if(/^theme (.+)$/.test(low)){
+    const v=text.replace(/^theme\s+/i,'').toLowerCase();
+    const colors={green:['#4ade80','74,222,128'],blue:['#60a5fa','96,165,250'],purple:['#c4b5fd','196,181,253'],amber:['#fcd34d','252,211,77']};
+    const c=colors[v];if(!c)return ocSay(which,'bot','Themes: green, blue, purple, amber.');
+    document.documentElement.style.setProperty('--oc-accent',c[0]);document.documentElement.style.setProperty('--oc-rgb',c[1]);
+    document.querySelectorAll('.window-titlebar').forEach(function(t){t.style.background='linear-gradient(90deg,'+c[0]+'55,transparent)';});
+    return ocSay(which,'bot','Applied the '+v+' accent across the chat layer and window titlebars.');
+  }
+  if(/^icons (.+)$/.test(low)){
+    const v=text.replace(/^icons\s+/i,'').toLowerCase(),box=document.getElementById('desktop-icons');
+    if(v==='hide'){box.style.display='none';return ocSay(which,'bot','Desktop icons hidden.');}
+    box.style.display='grid';
+    if(v==='compact'){box.style.gridTemplateColumns='repeat(auto-fill,76px)';return ocSay(which,'bot','Icons set to compact.');}
+    if(v==='sparse'){box.style.gridTemplateColumns='repeat(auto-fill,120px)';return ocSay(which,'bot','Icons set to sparse.');}
+    if(v==='show'){box.style.gridTemplateColumns='';return ocSay(which,'bot','Icons restored.');}
+    return ocSay(which,'bot','Use compact, sparse, hide or show.');
+  }
+  /* ===== bot03 : file keeper (operates on the real OS.fs tree) ===== */
+  if(which==='bot03'){
+    const pathArg=text.replace(/^(ls|dir|cd|mkdir|rm|cat|open|write|rename)\s+/i,'').trim();
+    const nodeAt=function(path){var n=OS.fs;for(var i=0;i<path.length;i++){var key=path[i];
+      if(n[key]){n=n[key];continue;}
+      if(n.children&&n.children[key]){n=n.children[key];continue;}
+      return null;}return n;};
+    /* every folder stores its entries under .children; keep the flat mirror in sync */
+    const kidsOf=function(folder){if(!folder)return null;if(!folder.children)folder.children={};return folder.children;};
+    const put=function(folder,name,entry){var k=kidsOf(folder);k[name]=entry;folder[name]=entry;return entry;};
+    const drop=function(folder,name){var k=kidsOf(folder);delete k[name];try{delete folder[name];}catch(e){}};
+    const isFolder=function(p){return !p||p===OS.fs||(p&&p.type==='folder')};
+    const UDOCS=['C:','Users','User','Documents'], UDESK=['C:','Users','User','Desktop'];
+    if(/^(help|\?)$/.test(low))return ocSay(which,'bot','I work on the real OS filesystem. Try: ls, ls Documents, cat notes.txt, mkdir Projects, write plan.txt hello world, rm plan.txt, rename a.txt b.txt, open readme.txt, find txt.');
+    if(/^(ls|dir)$/.test(low)){
+      const roots=['C:','C:\\Users','C:\\Users\\User'];
+      return ocSay(which,'bot','Roots: '+roots.join(' | ')+' — try "ls Documents" or "ls Desktop".');
+    }
+    if(/^(ls|dir) (.+)$/.test(low)){
+      const name=text.replace(/^(ls|dir)\s+/i,'').trim().replace(/^C:[\\/]?/i,'');
+      const node=nodeAt(['C:','Users','User'].concat(name.split(/[\\/]+/).filter(Boolean)));
+      if(!node)return ocSay(which,'bot','No folder named "'+name+'".');
+      const kids=Object.entries(kidsOf(node)).filter(function(e){return e[1]&&typeof e[1]==='object'&&(e[1].type==='folder'||e[1].type==='file');});
+      if(!kids.length)return ocSay(which,'bot',name+' is empty.');
+      return ocSay(which,'bot',name+' ('+kids.length+'): '+kids.map(function(e){return (e[1].type==='folder'?'[ ] ':'    ')+e[0];}).join('  '));
+    }
+    if(/^cat (.+)$/.test(low)){
+      const f=text.replace(/^cat\s+/i,'').trim(),node=nodeAt(UDOCS.concat([f]))||nodeAt(UDESK.concat([f]));
+      if(!node||node.type!=='file')return ocSay(which,'bot','No file "'+f+'".');
+      return ocSay(which,'bot',(node.content||'[empty]').slice(0,220));
+    }
+    if(/^mkdir (.+)$/.test(low)){
+      const n=text.replace(/^mkdir\s+/i,'').trim(),docs=nodeAt(UDOCS);
+      if(docs[n])return ocSay(which,'bot','"'+n+'" already exists.');
+      put(docs,n,{type:'folder',children:{}});return ocSay(which,'bot','Created folder Documents\\'+n+'.');
+    }
+    if(/^write (.+)$/.test(low)){
+      const rest=text.replace(/^write\s+/i,''),m=rest.match(/^(\S+)\s+([\s\S]*)$/);
+      if(!m)return ocSay(which,'bot','Use: write filename.txt your text');
+      const docs=nodeAt(UDOCS);
+      put(docs,m[1],{type:'file',ext:(m[1].split('.').pop()||'txt'),content:m[2]});
+      return ocSay(which,'bot','Saved Documents\\'+m[1]+' ('+m[2].length+' chars).');
+    }
+    if(/^rm (.+)$/.test(low)){
+      const f=text.replace(/^rm\s+/i,'').trim(),docs=nodeAt(UDOCS);
+      if(!docs[f])return ocSay(which,'bot','No file or folder "'+f+'" in Documents.');
+      drop(docs,f);return ocSay(which,'bot','Deleted Documents\\'+f+'.');
+    }
+    if(/^rename (.+)$/.test(low)){
+      const m=text.replace(/^rename\s+/i,'').match(/^(\S+)\s+(\S+)$/);
+      if(!m)return ocSay(which,'bot','Use: rename old.txt new.txt');
+      const docs=nodeAt(UDOCS);
+      if(!docs[m[1]])return ocSay(which,'bot','No file "'+m[1]+'".');
+      put(docs,m[2],docs[m[1]]);drop(docs,m[1]);
+      return ocSay(which,'bot','Renamed '+m[1]+' → '+m[2]+'.');
+    }
+    if(/^open (.+)$/.test(low)){
+      const f=text.replace(/^open\s+/i,'').trim();
+      const inDocs=nodeAt(UDOCS.concat([f]));
+      if(!inDocs)return ocSay(which,'bot','No file "'+f+'" in Documents.');
+      ocLaunch('notepad');
+      const w=Array.from(OS.windows.values()).filter(function(x){return x.appId==='notepad';}).pop();
+      if(w){const ta=w.el.querySelector('textarea');if(ta){ta.value=inDocs.content||'';ta.dispatchEvent(new Event('input',{bubbles:true}));}}
+      return ocSay(which,'bot','Opened '+f+' in Notepad.');
+    }
+    if(/^find (.+)$/.test(low)){
+      const ext=text.replace(/^find\s+/i,'').replace(/^\./,'').trim(),hits=[];
+      (function walk(n,pre){Object.entries(kidsOf(n)||{}).forEach(function(e){const v=e[1];if(!v||typeof v!=='object')return;
+        if(v.type==='folder'){walk(v,pre+'\\'+e[0]);}
+        else if(!ext||(v.ext||'')===ext){hits.push(pre+'\\'+e[0]);}});})(nodeAt(['C:','Users','User']),'C:\\Users\\User');
+      return ocSay(which,'bot',hits.length?'Found '+hits.length+': '+hits.slice(0,6).join(' | '):'No matches.');
+    }
+    return ocSay(which,'bot','File keeper ready. Try "ls Documents", "write plan.txt hello", "cat notes.txt", "find txt", or "help".');
+  }
+  if(/^transparen(cy)? (on|off)$/.test(low)){
+    const on=/on$/.test(low);document.body.classList.toggle('oc-solid',!on);
+    return ocSay(which,'bot',on?'Transparent glass chat panels enabled.':'Opaque chat panels enabled.');
+  }
+  if(/^chat (small|large)$/.test(low)){
+    const large=/large/.test(low);
+    ['bot01','bot02','bot03'].forEach(function(k){const p=document.getElementById('oc-'+k);p.style.width=large?'290px':'238px';p.querySelector('.oc-log').style.height=large?'150px':'104px';});
+    return ocSay(which,'bot',large?'Chat panels enlarged.':'Chat panels returned to normal size.');
+  }
+  if(/^reset appearance$/.test(low)){
+    document.documentElement.style.setProperty('--oc-accent','#c4b5fd');document.documentElement.style.setProperty('--oc-rgb','196,181,253');
+    document.body.classList.remove('oc-solid');document.getElementById('desktop-icons').style.display='flex';
+    document.querySelectorAll('.window-titlebar').forEach(function(t){t.style.background='';});
+    return ocSay(which,'bot','Appearance reset.');
+  }
+  return ocSay(which,'bot','I style the OS locally. Try "wallpaper abstract", "theme blue", "icons compact", "transparency off", or "help".');
+}
+/* ===== wiring ===== */
+['main','bot01','bot02','bot03'].forEach(function(k){
+  document.getElementById('oc-form-'+k).addEventListener('submit',function(e){e.preventDefault();const i=document.getElementById('oc-input-'+k);if(i){ocRun(k,i.value);i.value='';}});
+});
+(function(){
+  const ta=document.getElementById('oc-input-main');
+  if(ta){
+    ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ocRun('main',ta.value);ta.value='';}});
+    document.querySelectorAll('.oc-chips [data-fill]').forEach(function(b){b.addEventListener('click',function(){ta.value=b.dataset.fill;ta.focus();});});
+  }
+})();
+document.querySelectorAll('[data-min]').forEach(function(b){b.addEventListener('click',function(){document.getElementById('oc-'+b.dataset.min).classList.toggle('min');});});
+(function(){
+  ['bot01','bot02'].forEach(function(k){
+    const head=document.getElementById('oc-head-'+k),box=document.getElementById('oc-'+k);
+    let drag=false,ox=0,oy=0;
+    head.addEventListener('pointerdown',function(e){if(e.target.tagName==='BUTTON')return;drag=true;const r=box.getBoundingClientRect();ox=e.clientX-r.left;oy=e.clientY-r.top;box.style.left=r.left+'px';box.style.top=r.top+'px';if(k==='bot02'){box.style.right='auto';}head.setPointerCapture(e.pointerId);});
+    head.addEventListener('pointermove',function(e){if(!drag)return;box.style.left=Math.max(4,Math.min(window.innerWidth-box.offsetWidth-4,e.clientX-ox))+'px';box.style.top=Math.max(4,Math.min(window.innerHeight-60,e.clientY-oy))+'px';});
+    head.addEventListener('pointerup',function(){drag=false;});head.addEventListener('pointercancel',function(){drag=false;});
+  });
+})();
+ocSay('bot01','bot','Computer ready. I open, close and arrange real windows.');
+ocSay('bot02','bot','Designer ready. I change wallpaper, accents and icon layout.');
+ocSay('bot03','bot','File keeper ready. I read and edit the OS filesystem.');
+ocSay('main','bot','Ready. What do you want to build or ask?');
+})();
+</script>
+
+</body>
+</html>
