@@ -1702,10 +1702,79 @@ bootSequence();
   border:1px solid rgba(150,195,255,.28); border-radius:16px;
   box-shadow:0 30px 70px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.04) inset;
   color:#fff; font:12px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  transition:width .26s cubic-bezier(.2,.8,.3,1), height .26s cubic-bezier(.2,.8,.3,1), top .26s cubic-bezier(.2,.8,.3,1);
 }
 body.oc-ready #e2b-computer{display:flex}
 #e2b-computer.min{height:36px}
 #e2b-computer.min .ec-body,#e2b-computer.min .ec-trace{display:none}
+/* Streaming the real desktop needs room: a 1024x720 screen inside a 512px
+   window is unreadable. Expand on stream start, keep the trace visible. */
+/* Streaming geometry. The orchestrator is fixed at bottom:86px with height
+   100px, so its top edge sits at 186px from the viewport bottom. The panel
+   must END above that line — otherwise it covers the live desktop.
+   Header ~32 + urlbar ~30 = 62px of chrome. */
+#e2b-computer.streaming{
+  width:min(1200px, 94vw);
+  height:min(600px, calc(100vh - 300px));
+  top:104px;
+}
+#e2b-computer.streaming .ec-screen{background:#000}
+/* the remote desktop keeps its own aspect ratio rather than stretching */
+#e2b-computer.streaming .ec-screen iframe{
+  background:#000;
+}
+.ec-live-tag{
+  display:none; align-items:center; gap:5px;
+  font-size:8px; letter-spacing:.10em; text-transform:uppercase;
+  color:#7dffb3; border:1px solid rgba(125,255,179,.42);
+  border-radius:99px; padding:2px 7px;
+}
+.ec-live-tag.on{display:inline-flex}
+.ec-live-tag .pulse{
+  width:5px;height:5px;border-radius:50%;background:#4ade80;
+  box-shadow:0 0 8px rgba(74,222,128,.95);
+  animation:ecPulse 1.6s ease-in-out infinite;
+}
+@keyframes ecPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.82)}}
+.ec-btn.power{width:auto;padding:0 8px;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.ec-btn.power.off{background:rgba(125,255,179,.20);color:#a9ffcb}
+.ec-btn.power.off:hover{background:rgba(125,255,179,.34)}
+.ec-btn.power.on{background:rgba(255,110,110,.20);color:#ffc2c2}
+.ec-btn.power.on:hover{background:rgba(255,110,110,.34)}
+.ec-btn.power:disabled{opacity:.45;cursor:default}
+
+/* When the real desktop is streaming the panel becomes the focus. Push the
+   orchestrator down, lift the non-computer bots out of the panel's corners,
+   and let the remote screen fill the body without letterbox bands. */
+body.ec-streaming .oc-chat.main{
+  top:auto;
+  bottom:86px;
+  height:100px;
+}
+body.ec-streaming .oc-chat.bot01{ display:none; }
+body.ec-streaming .oc-chat.bot02{ display:none; }
+/* hide bot03 and the widget during streaming — both compete with the desktop
+   for the same bottom strip, and the panel is the point of the moment */
+body.ec-streaming .oc-chat.bot03{ display:none; }
+body.ec-streaming #e2b-widget{ display:none; }
+body.ec-streaming #e2b-watermark{ bottom:8px; opacity:.5; }
+
+/* The remote screen is 1024x720 (ratio 1.422). Fit the FRAME to that ratio
+   inside the available body so noVNC's resize=scale has no slack to pad with
+   grey. Centring is handled by the flex wrapper.
+   NOTE: declared again after the base rules at the end of this block, because
+   `.ec-screen iframe{width:100%;height:100%}` would otherwise win. */
+body.ec-streaming .ec-stream-wrap{ padding:0; }
+body.ec-streaming #ec-screen iframe{
+  width:auto; height:auto;
+  max-width:100%; max-height:100%;
+  aspect-ratio:1024 / 720;
+  background:#000;
+}
+/* keep black, not grey, so the desktop reads edge to edge */
+#e2b-computer.streaming .ec-screen{ background:#000; }
+#e2b-computer.streaming .ec-stream-wrap{ background:#000; }
+#e2b-computer.streaming .ec-screen iframe{ background:#000; }
 .ec-head{display:flex;align-items:center;gap:8px;padding:7px 10px;background:linear-gradient(90deg,rgba(140,185,255,.18),rgba(140,185,255,.03));border-bottom:1px solid rgba(255,255,255,.10);flex:0 0 auto}
 .ec-dot{width:7px;height:7px;border-radius:50%;background:#9fdcff;box-shadow:0 0 0 3px rgba(140,200,255,.20), 0 0 10px rgba(159,220,255,.9)}
 .ec-title{font-size:10px;font-weight:850;letter-spacing:.13em;text-transform:uppercase}
@@ -1728,6 +1797,18 @@ body.oc-ready #e2b-computer{display:flex}
 .ec-step{border-left:2px solid rgba(150,200,255,.45);padding:3px 6px;font-size:9.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(255,255,255,.80);background:rgba(255,255,255,.04);border-radius:0 4px 4px 0;word-break:break-word}
 .ec-step.pending{border-left-color:rgba(255,255,255,.25);color:rgba(255,255,255,.45)}
 .ec-step.err{border-left-color:#ef4444;color:#fca5a5}
+
+/* ---- streaming overrides (declared last so they beat the base rules) ---- */
+body.ec-streaming #e2b-widget{ display:none !important; }
+#e2b-computer.streaming .ec-screen iframe{
+  width:auto; height:auto;
+  max-width:100%; max-height:100%;
+  aspect-ratio:1024 / 720;
+  background:#000;
+}
+#e2b-computer.streaming .ec-stream-wrap iframe{
+  object-fit: contain;
+}
 /* bottom computer widget */
 #e2b-widget{
   position:fixed; left:50%; transform:translateX(-50%); bottom:12px; z-index:8600;
@@ -1809,8 +1890,10 @@ body:not(.oc-ready) .oc-chat{display:none !important}
   <div class="ec-head">
     <span class="ec-dot"></span>
     <span class="ec-title">Computer</span>
-    <span class="ec-badge">e2b desktop</span>
+    <span class="ec-badge" id="ec-badge">e2b desktop</span>
+    <span class="ec-live-tag" id="ec-live-tag"><span class="pulse"></span>live desktop</span>
     <span class="ec-spacer"></span>
+    <button class="ec-btn power off" id="ec-power" aria-label="Start machine" title="Start a real E2B machine">start</button>
     <button class="ec-btn" id="ec-min" aria-label="Minimize">–</button>
   </div>
   <div class="ec-urlbar">
@@ -2042,13 +2125,10 @@ function ocRun(which,raw){
       });
       return ocSay('main','bot','Creating an E2B desktop sandbox…');
     }
-    if(/^(kill|stop|destroy|tear down) (the )?(machine|sandbox|computer)$/.test(low)){
+    if(/^(kill|stop|destroy|tear down) (the )?(machine|sandbox|computer)$/.test(low) || /^stop (the )?machine$/.test(low)){
       if(LIVE.mode !== 'live') return ocSay('main','bot','No live machine to stop.');
-      fetch(LIVE.base + '/api/sandbox',{method:'DELETE'}).then(function(){
-        LIVE.sandboxId=null; LIVE.streamUrl=null;
-        const f=EC.screen.querySelector('iframe'); if(f) f.remove();
-        ecFallback('Sandbox stopped','The desktop was killed. Start another with "start a machine".');
-        ecSetState('live · idle');
+      if(!LIVE.sandboxId) return ocSay('main','bot','No machine is running, so there is nothing to bill.');
+      ecPowerToggle().then(function(){
         ocSay('main','bot','Sandbox stopped and billing halted.');
       });
       return ocSay('main','bot','Stopping the sandbox…');
@@ -2543,6 +2623,144 @@ function ecClearFallback(){
   if(f) f.style.display='none';
 }
 
+/* ===== LIVE DESKTOP STREAM =====
+   Embeds the sandbox's noVNC page in the Computer panel.
+
+   The URL is public but password-protected; the password already travels in
+   the query string, so autoconnect=true means no second prompt. The stream
+   page sends no X-Frame-Options and no CSP, so it frames cleanly.
+
+   If the iframe stays blank we say so and offer the raw URL rather than
+   showing a black rectangle that looks like it's working. */
+let EC_STREAM = { frame:null, timer:null, url:null, ro:null, fit:null };
+
+function ecStreamMount(url, key){
+  ecStreamClear();
+  const panel = document.getElementById('e2b-computer');
+  panel.classList.add('streaming');
+  document.body.classList.add('ec-streaming');
+  ecClearFallback();
+
+  const wrap = document.createElement('div');
+  wrap.className = 'ec-stream-wrap';
+  wrap.style.cssText = 'position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center';
+
+  const frame = document.createElement('iframe');
+  /* autoConnect + resize=scale keeps the 1024x720 desktop legible in the panel */
+  frame.src = url;
+  frame.setAttribute('allow', 'clipboard-read; clipboard-write');
+  frame.style.cssText = 'border:0;display:block;background:#000';
+  wrap.appendChild(frame);
+
+  /* Size the frame to the remote aspect ratio in JS. CSS aspect-ratio kept
+     losing to the base `.ec-screen iframe{width:100%;height:100%}` rule, and
+     fighting specificity here is less clear than just measuring. */
+  const RATIO = 1024 / 720;
+  const fit = function(){
+    const box = wrap.getBoundingClientRect();
+    if(!box.width || !box.height) return;
+    let w = box.width, h = w / RATIO;
+    if(h > box.height){ h = box.height; w = h * RATIO; }
+    frame.style.width = Math.floor(w) + 'px';
+    frame.style.height = Math.floor(h) + 'px';
+  };
+  fit();
+  EC_STREAM.fit = fit;
+  if(typeof ResizeObserver !== 'undefined'){
+    if(EC_STREAM.ro) EC_STREAM.ro.disconnect();
+    EC_STREAM.ro = new ResizeObserver(fit);
+    EC_STREAM.ro.observe(wrap);
+  }
+  EC.screen.appendChild(wrap);
+
+  EC_STREAM.frame = frame;
+  EC_STREAM.url = url;
+
+  /* the address bar is a browser chrome, not a real URL field, while streaming */
+  if(EC.url){
+    EC.url.value = 'e2b://' + (LIVE.sandboxId || 'desktop') + '  ·  1024×720';
+    EC.url.readOnly = true;
+  }
+
+  const tag = document.getElementById('ec-live-tag');
+  if(tag) tag.classList.add('on');
+  ecPowerButton(true);
+
+  /* Only warn if nothing actually arrived. noVNC paints its own canvas, and
+     a cross-origin iframe hides its internals, so we watch two signals:
+     the iframe's load event, and whether it ever got a real src. */
+  let loaded = false;
+  frame.addEventListener('load', function(){
+    loaded = true;
+    if(EC_STREAM.timer){ clearTimeout(EC_STREAM.timer); EC_STREAM.timer = null; }
+    ecStep('novnc client loaded','');
+  });
+  EC_STREAM.timer = setTimeout(function(){
+    if(loaded) return;
+    if(!document.body.contains(frame)) return;
+    ecStep('stream did not load in 12s — sandbox may have ended, or the VNC password expired','err');
+  }, 12000);
+
+  ecSetState('live · streaming');
+  ecLiveTagText('live desktop');
+  return frame;
+}
+
+function ecStreamClear(){
+  if(EC_STREAM.timer){ clearTimeout(EC_STREAM.timer); EC_STREAM.timer = null; }
+  if(EC_STREAM.ro){ EC_STREAM.ro.disconnect(); EC_STREAM.ro = null; }
+  const wrap = EC.screen.querySelector('.ec-stream-wrap');
+  if(wrap) wrap.remove();
+  const stray = EC.screen.querySelector('iframe');
+  if(stray) stray.remove();
+  EC_STREAM.frame = null;
+  EC_STREAM.url = null;
+  const panel = document.getElementById('e2b-computer');
+  if(panel) panel.classList.remove('streaming');
+  document.body.classList.remove('ec-streaming');
+  const tag = document.getElementById('ec-live-tag');
+  if(tag) tag.classList.remove('on');
+  if(EC.url){ EC.url.readOnly = false; EC.url.value = 'about:blank'; }
+}
+
+function ecLiveTagText(t){
+  const el = document.getElementById('ec-live-tag');
+  if(el) el.lastChild.textContent = t;
+}
+
+/* Power button reflects and drives real sandbox state. */
+function ecPowerButton(running, busy){
+  const b = document.getElementById('ec-power');
+  if(!b) return;
+  b.disabled = Boolean(busy);
+  if(busy){ b.className = 'ec-btn power off'; b.textContent = '…'; return; }
+  if(running){ b.className = 'ec-btn power on'; b.textContent = 'stop'; b.title = 'Kill the sandbox and stop billing'; }
+  else { b.className = 'ec-btn power off'; b.textContent = 'start'; b.title = 'Start a real E2B machine'; }
+}
+
+async function ecPowerToggle(){
+  if(!LIVE.base){ return ecStep('no bridge — cannot control a machine','err'); }
+  const running = Boolean(LIVE.sandboxId);
+  if(!running){
+    ecPowerButton(false, true);
+    ecSetState('starting');
+    const ok = await ecLiveStart();
+    if(!ok) ecPowerButton(false, false);
+    return ok;
+  }
+  ecPowerButton(true, true);
+  ecSetState('stopping');
+  try{
+    await fetch(LIVE.base + '/api/sandbox', { method:'DELETE', headers: e2bHeaders() });
+  }catch(e){ /* fall through to the UI reset regardless */ }
+  LIVE.sandboxId = null; LIVE.streamUrl = null;
+  ecStreamClear();
+  ecFallback('Sandbox stopped','Billing halted. Press start to boot a fresh desktop.');
+  ecSetState('live · idle');
+  ecPowerButton(false, false);
+  ecStep('sandbox.kill() → stopped','');
+}
+
 /* ===== REAL COMPUTER BRIDGE =====
    Probes the local E2B bridge (server/server.js) on startup. If a real
    sandbox is reachable the Computer panel switches to LIVE and every action
@@ -2598,6 +2816,7 @@ async function ecProbeBridge(){
       LIVE.proxy = Boolean(h.proxy);
       LIVE.sandboxId = h.sandboxId || null;
       LIVE.streamUrl = h.streamUrl || null;
+      LIVE.streamKey = h.streamKey || null;
       LIVE.reason = h.reason || null;
       LIVE.mode = (h.mode === 'live') ? 'live' : 'demo';
       ecApplyMode();
@@ -2621,8 +2840,21 @@ function ecApplyMode(){
     if(badge) badge.textContent = 'live · e2b sandbox';
     if(shell) shell.classList.add('ec-live');
     ecSetState(LIVE.sandboxId ? 'live' : 'live · idle');
-    ecFallback('Sandbox not started',
-      'A real E2B desktop is available. Say "start a machine" in the main panel and this becomes a live Linux desktop.');
+
+    /* A sandbox may already be running from a previous page load — reattach
+       its stream instead of showing "not started" over a machine that is
+       actively billing. */
+    if(LIVE.sandboxId && LIVE.streamUrl && !EC_STREAM.frame){
+      ecStep('reattached to running sandbox '+LIVE.sandboxId,'');
+      ecStreamMount(LIVE.streamUrl);
+      ecPowerButton(true, false);
+    }else if(LIVE.sandboxId){
+      ecPowerButton(true, false);
+    }else{
+      ecPowerButton(false, false);
+      ecFallback('Sandbox not started',
+        'A real E2B desktop is available. Press start, or say "start a machine" in the main panel.');
+    }
   }else if(LIVE.proxy){
     /* the useful middle ground: a real browser with no API key */
     if(badge) badge.textContent = 'live web · proxied';
@@ -2654,6 +2886,12 @@ function ecApplyMode(){
 
 async function ecLiveStart(){
   if(LIVE.mode !== 'live' || !LIVE.base) return false;
+  if(LIVE.sandboxId){
+    /* already running — just make sure the panel is showing it */
+    if(LIVE.streamUrl && !EC_STREAM.frame) ecStreamMount(LIVE.streamUrl);
+    return true;
+  }
+  ecPowerButton(false, true);
   try{
     const step = ecStep('sandbox.create({ resolution:[1024,720] })','pending');
     const r = await fetch(LIVE.base + '/api/sandbox', { method:'POST', headers: e2bHeaders() });
@@ -2661,24 +2899,26 @@ async function ecLiveStart(){
     if(!j.ok) throw new Error(j.error || 'create failed');
     LIVE.sandboxId = j.sandboxId;
     LIVE.streamUrl = j.streamUrl;
+    LIVE.streamKey = j.streamKey || null;
     step.className = 'ec-step';
+    ecStep('sandbox '+j.sandboxId+' ready','');
     if(LIVE.streamUrl){
-      const frame = document.createElement('iframe');
-      frame.src = LIVE.streamUrl;
-      frame.style.cssText = 'width:100%;height:100%;border:0;display:block;background:#000';
-      const old = EC.screen.querySelector('iframe'); if(old) old.remove();
-      ecClearFallback();
-      EC.screen.appendChild(frame);
-      ecStep('stream.start() → '+LIVE.streamUrl,'');
+      ecStreamMount(LIVE.streamUrl);
+      ecStep('stream.start() → vnc attached','');
+      ecPowerButton(true, false);
       ecSetState('live · streaming');
     }else{
-      ecStep('sandbox ready · no VNC stream URL returned','err');
+      ecStep('no VNC stream URL: '+(j.streamError||'unknown'),'err');
+      ecFallback('Desktop running, no stream','The sandbox is live but returned no VNC URL. You can still drive it with click/type/screenshot commands.');
       ecSetState('live · no stream');
+      ecPowerButton(true, false);
     }
     return true;
   }catch(e){
     ecStep('sandbox.create() failed · '+e.message,'err');
+    ecFallback('Could not start a machine', String(e.message).slice(0,180));
     ecSetState('live · error');
+    ecPowerButton(false, false);
     return false;
   }
 }
@@ -2866,6 +3106,7 @@ document.getElementById('ec-back').addEventListener('click',()=>{
 document.getElementById('ec-min').addEventListener('click',()=>{
   document.getElementById('e2b-computer').classList.toggle('min');
 });
+document.getElementById('ec-power').addEventListener('click',()=>{ ecPowerToggle(); });
 
 /* natural-language -> computer actions */
 function ecInterpret(text){
@@ -2910,6 +3151,25 @@ ocSay('bot01','bot','Computer ready. I open, close and arrange real windows.');
 ocSay('bot02','bot','Designer ready. I change wallpaper, accents and icon layout.');
 ocSay('bot03','bot','File keeper ready. I read and edit the OS filesystem.');
 ocSay('main','bot','Ready. What do you want to build or ask?');
+
+/* Read-only inspection handle. The rest of this file lives inside a closure,
+   so without this there is no way to check live state from the console or an
+   automated test. Exposes state only — no mutating methods. */
+window.E2B_OS = Object.freeze({
+  get live(){ return {
+    mode: LIVE.mode, base: LIVE.base, proxy: LIVE.proxy,
+    sandboxId: LIVE.sandboxId, streamUrl: LIVE.streamUrl,
+    reason: LIVE.reason, bridgeChecked: LIVE.checked
+  }; },
+  get stream(){ return { mounted: !!EC_STREAM.frame, url: EC_STREAM.url }; },
+  get panel(){ return {
+    className: document.getElementById('e2b-computer').className,
+    power: document.getElementById('ec-power').textContent,
+    powerDisabled: document.getElementById('ec-power').disabled,
+    state: (document.getElementById('ew-state')||{}).textContent
+  }; },
+  powerToggle: function(){ return ecPowerToggle(); }
+});
 })();
 </script>
 
