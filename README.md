@@ -20,7 +20,7 @@ E2B OS is a self-contained desktop simulator that runs entirely in the browser. 
 | **Bot 02 · Designer** | blue | Wallpaper, accent theme, icon layout, panel transparency |
 | **Bot 03 · Files** | amber | The real `OS.fs` filesystem: list, read, write, rename, delete |
 
-The main panel is 600×118 px and centered, modelled on Arthur's Physics Box. The agent panels sit compactly on the left and right edges — Bot 01 and Bot 02 at the top corners, Bot 03 at the bottom left — clear of the icon row.
+The main panel is 600×118 px and centered, modelled on Arthur's Physics Box. The agent panels sit compactly on the edges — Bot 01 and Bot 02 at the top corners, Bot 03 centered directly beneath the orchestrator — clear of the icon row.
 
 ## The computer demo
 
@@ -112,7 +112,7 @@ The login screen carries the galaxy background and no chat panels — the agents
 
 ## Startup
 
-The boot screen is a black BIOS-style sequence that resolves into an **Arthur Best** wordmark, then the login screen, then the desktop.
+The boot screen is a black BIOS-style sequence that resolves into an **AIGOBUILD** wordmark, then the login screen, then the desktop.
 
 ## The background
 

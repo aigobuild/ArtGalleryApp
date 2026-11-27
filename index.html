@@ -550,7 +550,7 @@
 <!-- BOOT SCREEN -->
 <div id="boot-screen" data-page-node-id="VBUAYgVQ7vPSf1KixW8rZL">
   <div id="boot-text" data-page-node-id="jRQz5EqIqRaHD5iYbHVkUH"></div>
-  <div class="boot-mark">Arthur<span>Best</span></div>
+  <div class="boot-mark">AIGO<span>BUILD</span></div>
   <div class="spinner"></div>
 </div>
 
@@ -559,7 +559,7 @@
   <div class="time" id="login-time" data-page-node-id="51kufz6QB5qpFSU6iYZMr1">00:00</div>
   <div class="date" id="login-date" data-page-node-id="iiSUzkxCWr1CSFGfOSSLnS">Monday, January 1</div>
   <div class="avatar" data-page-node-id="BO5tDYg57U5HJe4Fd0BMts">👤</div>
-  <div class="username" data-page-node-id="1JHNYDWcPJ4tDEnL8XZTRm">Arthur Best</div>
+  <div class="username" data-page-node-id="1JHNYDWcPJ4tDEnL8XZTRm">AIGOBUILD</div>
   <input type="password" id="login-pass" placeholder="Press Enter to explore" autofocus data-page-node-id="KACL3ALjkvmdgy7rE0WVqx">
   <div class="hint" data-page-node-id="QgAR0zVckOlU07pS301j4G">Press Enter to open the demo</div>
 </div>
@@ -707,14 +707,14 @@ const APPS = {
 // ===== BOOT SEQUENCE =====
 const bootMessages = [
   'E2B OS BIOS v2.6.0',
-  'Copyright (C) 2026 Arthur Best',
+  'Copyright (C) 2026 AIGOBUILD',
   '',
   'Detecting hardware...',
-  'CPU: Arthur Virtual Processor @ 3.2GHz',
+  'CPU: AIGOBUILD Virtual Processor @ 3.2GHz',
   'Memory: 8192 MB OK',
-  'Storage: Arthur SSD 512GB',
-  'Display: Arthur Virtual GPU 4K',
-  'Network: Arthur Virtual NIC',
+  'Storage: AIGOBUILD SSD 512GB',
+  'Display: AIGOBUILD Virtual GPU 4K',
+  'Network: AIGOBUILD Virtual NIC',
   '',
   'Initializing kernel...',
   'Loading modules: fs, net, gpu, audio, usb',
@@ -1388,7 +1388,7 @@ function createTerminal(body) {
       case 'date': print(new Date().toDateString()); break;
       case 'time': print(new Date().toTimeString()); break;
       case 'ver': print('E2B OS Version 1.1.2026'); break;
-      case 'whoami': print('arthurbest\\user'); break;
+      case 'whoami': print('aigobuild\\user'); break;
       case 'ipconfig': print('Ethernet adapter:'); print('  IPv4: 192.168.1.100'); print('  Subnet: 255.255.255.0'); print('  Gateway: 192.168.1.1'); print('  DNS: 8.8.8.8'); break;
       case 'ping': print(`Pinging ${args[0] || 'localhost'}...`); setTimeout(() => { print('Reply: time=12ms TTL=64'); print('Reply: time=11ms TTL=64'); print('Reply: time=13ms TTL=64'); print('Ping statistics: 0% loss'); }, 300); break;
       case 'tasklist': {
@@ -1422,7 +1422,7 @@ function createTerminal(body) {
   }
   
   print('E2B OS Terminal [Version 1.1.2026]');
-  print('(c) 2026 Arthur Best. All rights reserved.');
+  print('(c) 2026 AIGOBUILD. All rights reserved.');
   print('');
   prompt();
   term.addEventListener('click', () => { const i = term.querySelector('input:not([disabled])'); if (i) i.focus(); });
@@ -1451,8 +1451,8 @@ function createSettings(body) {
   const pages = {
     system: `<h2>System</h2>
       <div class="settings-card">
-        <div class="settings-row"><span>Device name</span><span>ARTHUR-BEST</span></div>
-        <div class="settings-row"><span>Processor</span><span>Arthur Virtual CPU @ 3.2GHz</span></div>
+        <div class="settings-row"><span>Device name</span><span>AIGOBUILD-PC</span></div>
+        <div class="settings-row"><span>Processor</span><span>AIGOBUILD Virtual CPU @ 3.2GHz</span></div>
         <div class="settings-row"><span>RAM</span><span>8.0 GB</span></div>
         <div class="settings-row"><span>System type</span><span>64-bit OS</span></div>
       </div>`,
@@ -1467,7 +1467,7 @@ function createSettings(body) {
       <div class="settings-card">
         <div class="settings-row"><span>Output volume</span><input type="range" min="0" max="100" value="60" style="accent-color:#60a5fa"></div>
         <div class="settings-row"><span>Input volume</span><input type="range" min="0" max="100" value="70" style="accent-color:#60a5fa"></div>
-        <div class="settings-row"><span>Output device</span><span>Arthur Audio (Default)</span></div>
+        <div class="settings-row"><span>Output device</span><span>AIGOBUILD Audio (Default)</span></div>
       </div>`,
     network: `<h2>Network & Internet</h2>
       <div class="settings-card">
@@ -1495,7 +1495,7 @@ function createSettings(body) {
       <div class="settings-card">
         <div class="settings-row"><span>User name</span><span>User</span></div>
         <div class="settings-row"><span>Account type</span><span>Administrator</span></div>
-        <div class="settings-row"><span>Email</span><span>arthur@arthurbest.local</span></div>
+        <div class="settings-row"><span>Email</span><span>you@aigobuild.local</span></div>
         <div class="settings-row"><span>Sign-in options</span><span>Password</span></div>
       </div>`,
     privacy: `<h2>Privacy & Security</h2>
@@ -1516,7 +1516,7 @@ function createSettings(body) {
         <div class="settings-row"><span>Edition</span><span>E2B Agent Edition</span></div>
         <div class="settings-row"><span>Version</span><span>1.0.2026</span></div>
         <div class="settings-row"><span>Build</span><span>26100.1</span></div>
-        <div class="settings-row"><span>Copyright</span><span>© 2026 Arthur Best</span></div>
+        <div class="settings-row"><span>Copyright</span><span>© 2026 AIGOBUILD</span></div>
       </div>`
   };
   function show(key) { content.innerHTML = pages[key]; }
@@ -1583,10 +1583,10 @@ function createAbout(body) {
       <div class="info">
         <strong>System Information</strong><br>
         Edition: E2B Agent Edition<br>
-        Processor: Arthur Virtual CPU @ 3.2GHz<br>
+        Processor: AIGOBUILD Virtual CPU @ 3.2GHz<br>
         RAM: 8.0 GB<br>
         System type: 64-bit operating system<br>
-        Graphics: Arthur Virtual GPU<br>
+        Graphics: AIGOBUILD Virtual GPU<br>
         <br>
         <strong>Features</strong><br>
         ✓ Window Manager with drag/resize/snap<br>
@@ -1600,7 +1600,7 @@ function createAbout(body) {
         ✓ Clipboard system<br>
         ✓ Context menus<br>
         <br>
-        © 2026 Arthur Best. All rights reserved.
+        © 2026 AIGOBUILD. All rights reserved.
       </div>
     </div>
   `;
