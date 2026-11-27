@@ -2035,7 +2035,7 @@ function ocRun(which,raw){
     /* --- real machine control (only meaningful when the bridge is live) --- */
     if(/^(start|create|launch|boot) (a |the )?(machine|sandbox|computer|desktop)$/.test(low) || /^start (a )?machine$/.test(low)){
       if(LIVE.mode !== 'live'){
-        return ocSay('main','bot','No live machine available. The bridge is in DEMO mode'+(LIVE.reason?(' — '+LIVE.reason):'')+'. Run: E2B_API_KEY=e2b_xxx node server/server.js');
+        return ocSay('main','bot','No live machine available. The bridge is in DEMO mode'+(LIVE.reason?(' — '+LIVE.reason):'')+'. Run: E2B_API_KEY=e2b_xxx node server/server.cjs');
       }
       ecLiveStart().then(function(ok){
         ocSay('main','bot',ok?'Real E2B desktop is up. The Computer panel is now streaming from the sandbox.':'Could not create the sandbox — see the trace.');
@@ -2552,24 +2552,50 @@ function ecClearFallback(){
 const LIVE = {
   mode: 'demo',          // 'demo' | 'live'
   base: null,
+  token: null,
+  proxy: false,          // live web proxy available (no key needed)
   sandboxId: null,
   streamUrl: null,
   reason: null,
   checked: false
 };
 
+/* every privileged call must carry the session token the bridge handed out,
+   so a random page in another tab can't drive the sandbox */
+function e2bHeaders(extra){
+  const h = Object.assign({}, extra || {});
+  if(LIVE.token) h['x-e2b-token'] = LIVE.token;
+  return h;
+}
+
 async function ecProbeBridge(){
-  const bases = ['http://127.0.0.1:8787', 'http://localhost:8787'];
+  /* Discover the bridge rather than assuming a port:
+     1. whatever origin served this page (the normal case — the OS is served
+        by the bridge itself, so its own port IS the bridge port)
+     2. the conventional 8787, for when the page is opened from file://
+     3. an explicit override via ?bridge=http://127.0.0.1:PORT            */
+  const bases = [];
+  const override = new URLSearchParams(location.search).get('bridge');
+  if(override) bases.push(override.replace(/\/$/, ''));
+  if(/^https?:$/.test(location.protocol)) bases.push(location.origin);
+  bases.push('http://127.0.0.1:8787', 'http://localhost:8787');
+
+  const seen = new Set();
   for(const base of bases){
+    if(seen.has(base)) continue;
+    seen.add(base);
     try{
       const ctl = new AbortController();
-      const to = setTimeout(()=>ctl.abort(), 1200);
+      const to = setTimeout(()=>ctl.abort(), 1500);
       const r = await fetch(base + '/api/health', { signal: ctl.signal, cache:'no-store' });
       clearTimeout(to);
       if(!r.ok) continue;
       const h = await r.json();
+      if(typeof h.mode === 'undefined') continue;   /* not our bridge */
       LIVE.base = base;
       LIVE.checked = true;
+      LIVE.token = h.token || null;
+      LIVE.proxy = Boolean(h.proxy);
       LIVE.sandboxId = h.sandboxId || null;
       LIVE.streamUrl = h.streamUrl || null;
       LIVE.reason = h.reason || null;
@@ -2580,7 +2606,8 @@ async function ecProbeBridge(){
   }
   LIVE.checked = true;
   LIVE.mode = 'demo';
-  LIVE.reason = 'No bridge on 127.0.0.1:8787.';
+  LIVE.proxy = false;
+  LIVE.reason = 'No bridge found on ' + Array.from(seen).join(', ');
   ecApplyMode();
   return null;
 }
@@ -2588,26 +2615,48 @@ async function ecProbeBridge(){
 function ecApplyMode(){
   const badge = document.querySelector('.ec-badge');
   const shell = document.getElementById('e2b-computer');
+  const stateLabel = document.getElementById('ew-state');
+
   if(LIVE.mode === 'live'){
     if(badge) badge.textContent = 'live · e2b sandbox';
     if(shell) shell.classList.add('ec-live');
     ecSetState(LIVE.sandboxId ? 'live' : 'live · idle');
     ecFallback('Sandbox not started',
-      'A real E2B desktop is available. Start it from the main panel — try "start a machine" — and this panel becomes a live Linux desktop you can watch.');
+      'A real E2B desktop is available. Say "start a machine" in the main panel and this becomes a live Linux desktop.');
+  }else if(LIVE.proxy){
+    /* the useful middle ground: a real browser with no API key */
+    if(badge) badge.textContent = 'live web · proxied';
+    if(shell) shell.classList.remove('ec-live');
+    ecSetState('browsing');
+    if(stateLabel) stateLabel.textContent = 'browser';
   }else{
     if(badge) badge.textContent = 'e2b desktop · demo';
     if(shell) shell.classList.remove('ec-live');
     ecSetState('demo');
   }
-  const w = document.getElementById('ew-state');
-  if(w && LIVE.mode === 'live') w.textContent = 'live';
+
+  /* When a proxy is present, drop the user straight into a working browser
+     instead of an empty "no machine attached" panel. */
+  if(LIVE.proxy && LIVE.base && !LIVE.sandboxId){
+    const hasContent = EC.screen.querySelector('iframe, img.ec-shot');
+    if(!hasContent){
+      ecStep('proxy.attach("'+LIVE.base+'")','');
+      const frame=document.createElement('iframe');
+      frame.src=LIVE.base+'/proxy';
+      frame.style.cssText='width:100%;height:100%;border:0;display:block;background:#08090e';
+      frame.setAttribute('referrerpolicy','no-referrer');
+      ecClearFallback();
+      EC.screen.appendChild(frame);
+      EC.url.value='browse';
+    }
+  }
 }
 
 async function ecLiveStart(){
   if(LIVE.mode !== 'live' || !LIVE.base) return false;
   try{
     const step = ecStep('sandbox.create({ resolution:[1024,720] })','pending');
-    const r = await fetch(LIVE.base + '/api/sandbox', { method:'POST' });
+    const r = await fetch(LIVE.base + '/api/sandbox', { method:'POST', headers: e2bHeaders() });
     const j = await r.json();
     if(!j.ok) throw new Error(j.error || 'create failed');
     LIVE.sandboxId = j.sandboxId;
@@ -2639,7 +2688,7 @@ async function ecLiveAction(method, args){
   const step = ecStep('desktop.'+method+'('+(args||[]).join(', ')+')','pending');
   try{
     const r = await fetch(LIVE.base + '/api/action', {
-      method:'POST', headers:{'Content-Type':'application/json'},
+      method:'POST', headers: e2bHeaders(),
       body: JSON.stringify({ method, args: args||[] })
     });
     const j = await r.json();
@@ -2657,7 +2706,7 @@ async function ecLiveAction(method, args){
 async function ecLiveScreenshot(){
   if(LIVE.mode !== 'live' || !LIVE.base || !LIVE.sandboxId) return;
   try{
-    const r = await fetch(LIVE.base + '/api/screenshot');
+    const r = await fetch(LIVE.base + '/api/screenshot', { headers: e2bHeaders() });
     const j = await r.json();
     if(!j.ok || !j.png) return;
     const src = 'data:image/png;base64,' + j.png;
@@ -2684,12 +2733,48 @@ function ecNormalizeUrl(raw){
   if(!u||u==='about:blank') return 'about:blank';
   if(/^https?:\/\//i.test(u)) return u;
   if(/^[\w-]+(\.[\w-]+)+/.test(u)) return 'https://'+u;
-  return 'https://duckduckgo.com/?q='+encodeURIComponent(u);
+  return 'https://en.wikipedia.org/w/index.php?search='+encodeURIComponent(u);
 }
 function ecNavigate(raw){
   const url=ecNormalizeUrl(raw);
   EC.url.value=url;
   ecSetState('navigating');
+
+  /* ---- preferred path: the local proxy renders the real page ----
+     Most sites refuse iframes (X-Frame-Options / frame-ancestors). The bridge
+     fetches them server-side and strips those headers, so this is a genuine
+     live browser with no API key required. */
+  if(LIVE.proxy && LIVE.base){
+    const step=ecStep('proxy.load("'+url+'")','pending');
+    ecClearFallback();
+    const old=EC.screen.querySelector('iframe');
+    if(old) old.remove();
+    const oldImg=EC.screen.querySelector('img.ec-shot');
+    if(oldImg) oldImg.remove();
+
+    const frame=document.createElement('iframe');
+    frame.src=LIVE.base+'/proxy?url='+encodeURIComponent(url);
+    frame.style.width='100%';frame.style.height='100%';frame.style.border='0';
+    frame.style.background='#fff';
+    frame.setAttribute('referrerpolicy','no-referrer');
+    let settled=false;
+    const done=(ok)=>{
+      if(settled) return; settled=true;
+      step.className='ec-step'+(ok?'':' err');
+      if(!ok){
+        step.textContent='proxy failed · '+url;
+        ecFallback('Could not load', 'The bridge could not reach that page. Check that server/server.cjs is running.');
+      }
+      ecSetState(ok?'browsing':'blocked');
+    };
+    frame.addEventListener('load',()=>done(true));
+    setTimeout(()=>done(false), 15000);
+    EC.screen.appendChild(frame);
+    EC.history.push(url);
+    return Promise.resolve(true);
+  }
+
+  /* ---- fallback: direct iframe (works only for sites that allow framing) ---- */
   const step=ecStep('desktop.launch("google-chrome", "'+url+'")','pending');
   ecClearFallback();
   const old=EC.screen.querySelector('iframe');
@@ -2704,17 +2789,17 @@ function ecNavigate(raw){
   frame.src=url;
   frame.setAttribute('referrerpolicy','no-referrer');
   frame.style.width='100%';frame.style.height='100%';frame.style.border='0';
-  let settled=false;
   const done=(ok)=>{
     if(settled) return; settled=true;
     step.className='ec-step'+(ok?'':' err');
     if(!ok){
       step.textContent='blocked · '+url+' (site refuses framing)';
       frame.remove();
-      ecFallback('Page blocked', 'This site refuses to be embedded. The demo still records the action — a real E2B machine would render it in its own VM.');
+      ecFallback('Page blocked', 'This site refuses to be embedded. Run the local bridge for a real browser: node server/server.cjs');
     }
     ecSetState(ok?'ready':'blocked');
   };
+  let settled=false;
   frame.addEventListener('load',()=>done(true));
   setTimeout(()=>done(false), 4200);
   EC.screen.appendChild(frame);
@@ -2799,7 +2884,11 @@ function ecInterpret(text){
   if(/^(scroll)/i.test(low)) return {kind:'scroll', value:/up/.test(low)?'up':'down'};
   if(/^(screenshot|capture|snap)/i.test(low)) return {kind:'screenshot'};
   if(/^(type|enter|write)\s+(.+)$/i.test(text)) return {kind:'type', value:text.replace(/^(type|enter|write)\s+/i,'')};
-  if(/(open a browser|open browser|start browsing|use the browser)/i.test(low)) return {kind:'navigate', value:'https://duckduckgo.com'};
+  /* last resort: bare words become a real search instead of a dead end */
+  if(LIVE && LIVE.proxy && /^[\w\s.,'&+-]{2,80}$/.test(text.trim()) && !/^(help|hi|hello)$/i.test(low)){
+    return {kind:'search', value:text.trim()};
+  }
+  if(/(open a browser|open browser|start browsing|use the browser)/i.test(low)) return {kind:'navigate', value:'https://en.wikipedia.org/wiki/Main_Page'};
   return null;
 }
 function ecExecute(plan){
