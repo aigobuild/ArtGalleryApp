@@ -22,6 +22,29 @@ QwenOS is a self-contained desktop simulator that runs entirely in the browser. 
 
 The main panel is 600×128 px and centered, modelled on Arthur's Physics Box. The three agent panels sit compactly on the left and right edges, clear of the icon row.
 
+## The computer demo
+
+Above the orchestrator sits a **Computer** panel: a browser surface plus a live action trace. Type into the main panel and watch it drive.
+
+```
+open example.com
+search for e2b
+scroll down
+screenshot
+```
+
+Every action is logged with the `e2b-desktop` method it maps to, so the trace reads like the real SDK:
+
+| You type | Trace shows |
+|---|---|
+| `open example.com` | `desktop.launch("google-chrome", "https://example.com")` |
+| `search for e2b` | navigates + `desktop.write(...)` |
+| `scroll down` | `desktop.scroll("down", 3)` |
+| `screenshot` | `desktop.screenshot() → PNG` |
+| `type hello` | `desktop.write("hello")` |
+
+**What this demonstrates:** an orchestrator turning natural language into computer actions — the shape of what E2B is becoming. **What it does not do:** there is no sandbox behind it. The actions run against an iframe in this page, not a microVM. Sites that refuse framing show an honest "page blocked" state rather than pretending to load.
+
 ## Try it
 
 Type these into the green Bot 01 panel:
