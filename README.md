@@ -91,9 +91,28 @@ list my files
 
 Fourteen icons across the top, spread full width in a single row with no scrollbar: the eight stock apps (File Explorer, Browser, Notepad, Terminal, Calculator, Paint, Settings, About) plus six overflow folders for the wider portfolio builds.
 
-Every icon is a **glossy 3D tile** — a bevelled surface with a lit top edge, a shadowed bottom edge, a specular streak across the upper face, and a coloured glow cast onto the desk beneath it. Each app has its own colour identity (amber for File Explorer, blue for Browser, near-black for Terminal, pink for Paint, violet for Cinematic Set). Hovering lifts the tile 3px, scales it to 107%, and tips it 9° back on its X axis; clicking presses it in. The taskbar buttons share the same treatment so the header row and the dock feel like one system.
+Every icon is an **Apple-style 3D app tile** — the artwork is the hero, rendered large, sitting *on top of* the squircle rather than stamped into it. Each tile casts its own hard contact shadow plus a soft ambient one, and the artwork overhangs the tile edge so it reads as standing in front of the square. Each app has its own colour identity (amber for File Explorer, blue for Browser, near-black for Terminal, pink for Paint, violet for Cinematic Set). Hovering lifts the tile 3px, scales it to 107%, tips it 9° back and pushes the artwork forward on its own Z axis. The taskbar buttons share the same treatment.
 
-The login screen carries the motion background and no chat panels — the agents only appear once the desktop is unlocked.
+## The bots
+
+Four panels, all of them **floatable** — drag any header to move it anywhere on screen.
+
+| Panel | Default position | Default state |
+|---|---|---|
+| **Main · Orchestrator** | centered | expanded |
+| **Bot 01 · Computer** | top left | **collapsed** |
+| **Bot 02 · Designer** | top right | **collapsed** |
+| **Bot 03 · Files** | centered, directly beneath the orchestrator | **collapsed** |
+
+The bots boot **collapsed** into slim pills: a colour dot, the full panel name, and a live one-line status that updates as the bot works. A collapsed pill shows `–`/`+` on hover; clicking it expands, clicking the button collapses it again. The orchestrator defaults expanded since it's the entry point.
+
+A drag only arms after the pointer travels 4px, so a click on a collapsed pill always expands it instead of being swallowed by a drag gesture.
+
+The login screen carries the galaxy background and no chat panels — the agents only appear once the desktop is unlocked.
+
+## Startup
+
+The boot screen is a black BIOS-style sequence that resolves into an **Arthur Best** wordmark, then the login screen, then the desktop.
 
 ## The background
 
@@ -142,8 +161,31 @@ Honest labelling throughout, because a convincing fake is worse than a plain gap
 
 **Not connected:**
 - No LLM. The agents run a local command engine, not a model.
-- No E2B sandbox. There is no API key and no live cloud sandbox behind this — the `e2b-desktop` calls in the trace are labels, not network requests.
+- No E2B sandbox on the hosted build. GitHub Pages serves static files only, so there is no backend to hold an API key — the hosted demo stays in `DEMO` mode by design. A real bridge exists in the source repo (`server/server.cjs`); run it locally with an E2B key to switch the panel to LIVE.
 - No desktop mouse control — the agents drive this page, not your Mac.
+
+## Live mode (local only)
+
+The source repo ships a small Node bridge that puts a **real E2B desktop sandbox** behind the Computer panel:
+
+```bash
+E2B_API_KEY=e2b_xxx node server/server.cjs
+# then open http://127.0.0.1:8787
+```
+
+With a key present the badge switches from `E2B DESKTOP · DEMO` to `LIVE · E2B SANDBOX`, and commands become real API calls:
+
+| You say | Real call |
+|---|---|
+| `start a machine` | creates a desktop sandbox + VNC stream |
+| `click 500 300` | `desktop.left_click(500, 300)` |
+| `type hello` | `desktop.write("hello")` |
+| `screenshot` | pulls a real PNG back into the panel |
+| `stop the machine` | kills the sandbox and stops billing |
+
+The API key never reaches the browser — it lives only in the local server process, which binds to `127.0.0.1`. Full details in `server/README.md`.
+
+**This is deliberately not on the hosted build.** Publishing a static site that implied live sandboxes would be the exact kind of convincing fake this project avoids.
 
 ## Built with
 

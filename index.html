@@ -79,11 +79,24 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     transition: opacity 0.8s;
   }
-  #boot-screen .logo {
-    width: 80px; height: 80px; margin-bottom: 40px;
-    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  #boot-screen .boot-mark {
+    margin-bottom: 42px; text-align: center; white-space: nowrap;
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: clamp(34px, 4.2vw, 58px);
+    font-weight: 300; letter-spacing: .02em;
+    color: #fff; line-height: 1;
+    text-shadow: 0 0 40px rgba(150,200,255,.28);
+    animation: bootFade 2.4s ease-out both;
   }
-  #boot-screen .logo div { background: #0078d4; border-radius: 2px; }
+  #boot-screen .boot-mark span {
+    font-weight: 800; letter-spacing: -.02em; margin-left: .28em;
+    color: #9fdcff;
+    text-shadow: 0 0 26px rgba(140,200,255,.55), 0 0 70px rgba(90,150,255,.30);
+  }
+  @keyframes bootFade {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
   #boot-screen .spinner {
     width: 30px; height: 30px; border: 3px solid rgba(255,255,255,0.1);
     border-top-color: #fff; border-radius: 50%;
@@ -146,85 +159,97 @@
   }
   .desktop-icon:hover { background: rgba(255,255,255,.07); }
 
-  /* ===== 3D app tiles =====
-     Each icon is a glossy bevelled tile: a lit top edge, a shadowed bottom
-     edge, an inner highlight, and a coloured drop shadow underneath. The
-     glyph sits on top with its own emboss so it reads as set into the tile. */
+  /* ===== Apple-style 3D app icons =====
+     The artwork is the hero: oversized, dropping a hard shadow onto the
+     squircle beneath it, and lightly overflowing the tile edge so it reads as
+     standing IN FRONT of the square — not stamped into it. */
   .di-3d {
     position: relative;
-    width: 38px; height: 38px; margin: 0 auto 5px;
+    width: 42px; height: 42px; margin: 0 auto 5px;
     border-radius: 11px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 19px; line-height: 1;
+    /* the tile is now the *backdrop* — quieter, so the artwork leads */
     background:
       linear-gradient(160deg,
-        rgba(255,255,255,.30) 0%,
-        rgba(255,255,255,.10) 16%,
-        rgba(255,255,255,0) 42%),
-      linear-gradient(165deg, var(--c1) 0%, var(--c2) 62%, var(--c3) 100%);
+        rgba(255,255,255,.26) 0%,
+        rgba(255,255,255,.08) 18%,
+        rgba(255,255,255,0) 46%),
+      linear-gradient(168deg, var(--c1) 0%, var(--c2) 58%, var(--c3) 100%);
     box-shadow:
-      /* top light */
-      0 1px 0 rgba(255,255,255,.55) inset,
-      /* bottom shade */
-      0 -2px 0 rgba(0,0,0,.45) inset,
-      /* side bevel */
-      1px 0 0 rgba(255,255,255,.16) inset,
-      -1px 0 0 rgba(0,0,0,.30) inset,
-      /* cast shadow on the desk */
-      0 5px 10px -3px rgba(0,0,0,.75),
-      0 10px 20px -10px var(--glow, rgba(120,170,255,.55)),
-      0 0 20px -6px var(--glow, rgba(120,170,255,.45));
-    text-shadow:
-      0 1px 1px rgba(0,0,0,.55),
-      0 -1px 0 rgba(255,255,255,.22);
+      0 1px 0 rgba(255,255,255,.50) inset,
+      0 -2px 0 rgba(0,0,0,.42) inset,
+      1px 0 0 rgba(255,255,255,.14) inset,
+      -1px 0 0 rgba(0,0,0,.28) inset,
+      0 4px 9px -3px rgba(0,0,0,.72),
+      0 9px 18px -9px var(--glow, rgba(120,170,255,.55)),
+      0 0 18px -7px var(--glow, rgba(120,170,255,.45));
     transition: transform .16s cubic-bezier(.2,.8,.3,1.2), box-shadow .16s;
     transform-style: preserve-3d;
+    isolation: isolate;
   }
-  /* specular streak across the top-left face */
   .di-3d::before {
     content:''; position:absolute; inset:1px; border-radius:10px;
     background: linear-gradient(150deg,
-      rgba(255,255,255,.42) 0%,
-      rgba(255,255,255,.10) 34%,
-      rgba(255,255,255,0) 55%);
-    pointer-events:none;
+      rgba(255,255,255,.38) 0%,
+      rgba(255,255,255,.09) 36%,
+      rgba(255,255,255,0) 58%);
+    pointer-events:none; z-index:0;
   }
-  /* reflective floor line at the base */
   .di-3d::after {
-    content:''; position:absolute; left:12%; right:12%; bottom:-3px; height:2px;
+    content:''; position:absolute; left:14%; right:14%; bottom:-3px; height:2px;
     border-radius:99px;
     background: linear-gradient(90deg, transparent, var(--glow, rgba(120,170,255,.6)), transparent);
-    filter: blur(1px); opacity:.75;
+    filter: blur(1px); opacity:.7;
     pointer-events:none;
   }
+
+  /* the artwork itself — big, in front, casting its own shadow */
+  .di-glyph {
+    position: relative; z-index: 2;
+    font-size: 33px; line-height: 1;
+    transform: translateZ(6px) translateY(-1px) scale(1.06);
+    /* a hard contact shadow plus a soft ambient one — this is what makes the
+       artwork look like it is sitting on top of the tile */
+    filter:
+      drop-shadow(0 2px 1px rgba(0,0,0,.50))
+      drop-shadow(0 4px 6px rgba(0,0,0,.42))
+      drop-shadow(0 -1px 0 rgba(255,255,255,.16));
+    transition: transform .16s cubic-bezier(.2,.8,.3,1.2), filter .16s;
+  }
+
   .desktop-icon:hover .di-3d {
     transform: translateY(-3px) scale(1.07) rotateX(9deg);
     box-shadow:
-      0 1px 0 rgba(255,255,255,.62) inset,
-      0 -2px 0 rgba(0,0,0,.45) inset,
-      1px 0 0 rgba(255,255,255,.18) inset,
-      -1px 0 0 rgba(0,0,0,.32) inset,
-      0 9px 16px -4px rgba(0,0,0,.80),
-      0 16px 28px -12px var(--glow, rgba(120,170,255,.75)),
-      0 0 30px -4px var(--glow, rgba(120,170,255,.65));
+      0 1px 0 rgba(255,255,255,.58) inset,
+      0 -2px 0 rgba(0,0,0,.42) inset,
+      1px 0 0 rgba(255,255,255,.16) inset,
+      -1px 0 0 rgba(0,0,0,.30) inset,
+      0 8px 14px -4px rgba(0,0,0,.78),
+      0 15px 26px -12px var(--glow, rgba(120,170,255,.75)),
+      0 0 28px -5px var(--glow, rgba(120,170,255,.65));
+  }
+  .desktop-icon:hover .di-glyph {
+    transform: translateZ(6px) translateY(-3px) scale(1.16);
+    filter:
+      drop-shadow(0 4px 2px rgba(0,0,0,.52))
+      drop-shadow(0 8px 12px rgba(0,0,0,.46))
+      drop-shadow(0 -1px 0 rgba(255,255,255,.20));
   }
   .desktop-icon:active .di-3d {
     transform: translateY(1px) scale(.97) rotateX(0deg);
     box-shadow:
-      0 1px 0 rgba(255,255,255,.30) inset,
-      0 -1px 0 rgba(0,0,0,.55) inset,
-      0 2px 5px -1px rgba(0,0,0,.80);
+      0 1px 0 rgba(255,255,255,.28) inset,
+      0 -1px 0 rgba(0,0,0,.52) inset,
+      0 2px 4px -1px rgba(0,0,0,.78);
+  }
+  .desktop-icon:active .di-glyph {
+    transform: translateZ(6px) translateY(1px) scale(1.00);
   }
   .desktop-icon.selected .di-3d {
     outline: 1.5px solid rgba(170,215,255,.85);
     outline-offset: 2px;
   }
 
-  .di-glyph {
-    position: relative; z-index: 1;
-    filter: drop-shadow(0 1px 1px rgba(0,0,0,.65)) drop-shadow(0 -1px 0 rgba(255,255,255,.28));
-    transform: translateZ(1px);
-  }
   .desktop-icon .label {
     font-size: 9.5px; line-height: 1.25;
     color: rgba(238,245,255,.94);
@@ -525,8 +550,8 @@
 <!-- BOOT SCREEN -->
 <div id="boot-screen" data-page-node-id="VBUAYgVQ7vPSf1KixW8rZL">
   <div id="boot-text" data-page-node-id="jRQz5EqIqRaHD5iYbHVkUH"></div>
-  <div class="logo" data-page-node-id="7i6CPW7EoN4Lkqc4ojkJkS"><div data-page-node-id="HXZbN1ONQm1lQPVLhLcPBC"></div><div data-page-node-id="VRIH6Wo8YntIGs7OYvCqUP"></div><div data-page-node-id="PeFShC97ofcqoGvTXDED0L"></div><div data-page-node-id="QxO0YvfHz8OuyvZcZ1piVP"></div></div>
-  <div class="spinner" data-page-node-id="4EhnMj5Mc4lD6nubH2DECN"></div>
+  <div class="boot-mark">Arthur<span>Best</span></div>
+  <div class="spinner"></div>
 </div>
 
 <!-- LOGIN SCREEN -->
@@ -534,7 +559,7 @@
   <div class="time" id="login-time" data-page-node-id="51kufz6QB5qpFSU6iYZMr1">00:00</div>
   <div class="date" id="login-date" data-page-node-id="iiSUzkxCWr1CSFGfOSSLnS">Monday, January 1</div>
   <div class="avatar" data-page-node-id="BO5tDYg57U5HJe4Fd0BMts">👤</div>
-  <div class="username" data-page-node-id="1JHNYDWcPJ4tDEnL8XZTRm">User</div>
+  <div class="username" data-page-node-id="1JHNYDWcPJ4tDEnL8XZTRm">Arthur Best</div>
   <input type="password" id="login-pass" placeholder="Press Enter to explore" autofocus data-page-node-id="KACL3ALjkvmdgy7rE0WVqx">
   <div class="hint" data-page-node-id="QgAR0zVckOlU07pS301j4G">Press Enter to open the demo</div>
 </div>
@@ -682,14 +707,14 @@ const APPS = {
 // ===== BOOT SEQUENCE =====
 const bootMessages = [
   'E2B OS BIOS v2.6.0',
-  'Copyright (C) 2026 Qwen Studio',
+  'Copyright (C) 2026 Arthur Best',
   '',
   'Detecting hardware...',
-  'CPU: Qwen Virtual Processor @ 3.2GHz',
+  'CPU: Arthur Virtual Processor @ 3.2GHz',
   'Memory: 8192 MB OK',
-  'Storage: Qwen SSD 512GB',
-  'Display: Qwen Virtual GPU 4K',
-  'Network: Qwen Virtual NIC',
+  'Storage: Arthur SSD 512GB',
+  'Display: Arthur Virtual GPU 4K',
+  'Network: Arthur Virtual NIC',
   '',
   'Initializing kernel...',
   'Loading modules: fs, net, gpu, audio, usb',
@@ -1363,7 +1388,7 @@ function createTerminal(body) {
       case 'date': print(new Date().toDateString()); break;
       case 'time': print(new Date().toTimeString()); break;
       case 'ver': print('E2B OS Version 1.1.2026'); break;
-      case 'whoami': print('qwenos\\user'); break;
+      case 'whoami': print('arthurbest\\user'); break;
       case 'ipconfig': print('Ethernet adapter:'); print('  IPv4: 192.168.1.100'); print('  Subnet: 255.255.255.0'); print('  Gateway: 192.168.1.1'); print('  DNS: 8.8.8.8'); break;
       case 'ping': print(`Pinging ${args[0] || 'localhost'}...`); setTimeout(() => { print('Reply: time=12ms TTL=64'); print('Reply: time=11ms TTL=64'); print('Reply: time=13ms TTL=64'); print('Ping statistics: 0% loss'); }, 300); break;
       case 'tasklist': {
@@ -1397,7 +1422,7 @@ function createTerminal(body) {
   }
   
   print('E2B OS Terminal [Version 1.1.2026]');
-  print('(c) 2026 Qwen Studio. All rights reserved.');
+  print('(c) 2026 Arthur Best. All rights reserved.');
   print('');
   prompt();
   term.addEventListener('click', () => { const i = term.querySelector('input:not([disabled])'); if (i) i.focus(); });
@@ -1426,8 +1451,8 @@ function createSettings(body) {
   const pages = {
     system: `<h2>System</h2>
       <div class="settings-card">
-        <div class="settings-row"><span>Device name</span><span>QWEN-PC</span></div>
-        <div class="settings-row"><span>Processor</span><span>Qwen Virtual CPU @ 3.2GHz</span></div>
+        <div class="settings-row"><span>Device name</span><span>ARTHUR-BEST</span></div>
+        <div class="settings-row"><span>Processor</span><span>Arthur Virtual CPU @ 3.2GHz</span></div>
         <div class="settings-row"><span>RAM</span><span>8.0 GB</span></div>
         <div class="settings-row"><span>System type</span><span>64-bit OS</span></div>
       </div>`,
@@ -1442,7 +1467,7 @@ function createSettings(body) {
       <div class="settings-card">
         <div class="settings-row"><span>Output volume</span><input type="range" min="0" max="100" value="60" style="accent-color:#60a5fa"></div>
         <div class="settings-row"><span>Input volume</span><input type="range" min="0" max="100" value="70" style="accent-color:#60a5fa"></div>
-        <div class="settings-row"><span>Output device</span><span>Qwen Audio (Default)</span></div>
+        <div class="settings-row"><span>Output device</span><span>Arthur Audio (Default)</span></div>
       </div>`,
     network: `<h2>Network & Internet</h2>
       <div class="settings-card">
@@ -1470,7 +1495,7 @@ function createSettings(body) {
       <div class="settings-card">
         <div class="settings-row"><span>User name</span><span>User</span></div>
         <div class="settings-row"><span>Account type</span><span>Administrator</span></div>
-        <div class="settings-row"><span>Email</span><span>user@qwenos.local</span></div>
+        <div class="settings-row"><span>Email</span><span>arthur@arthurbest.local</span></div>
         <div class="settings-row"><span>Sign-in options</span><span>Password</span></div>
       </div>`,
     privacy: `<h2>Privacy & Security</h2>
@@ -1491,7 +1516,7 @@ function createSettings(body) {
         <div class="settings-row"><span>Edition</span><span>E2B Agent Edition</span></div>
         <div class="settings-row"><span>Version</span><span>1.0.2026</span></div>
         <div class="settings-row"><span>Build</span><span>26100.1</span></div>
-        <div class="settings-row"><span>Copyright</span><span>© 2026 Qwen Studio</span></div>
+        <div class="settings-row"><span>Copyright</span><span>© 2026 Arthur Best</span></div>
       </div>`
   };
   function show(key) { content.innerHTML = pages[key]; }
@@ -1558,10 +1583,10 @@ function createAbout(body) {
       <div class="info">
         <strong>System Information</strong><br>
         Edition: E2B Agent Edition<br>
-        Processor: Qwen Virtual CPU @ 3.2GHz<br>
+        Processor: Arthur Virtual CPU @ 3.2GHz<br>
         RAM: 8.0 GB<br>
         System type: 64-bit operating system<br>
-        Graphics: Qwen Virtual GPU<br>
+        Graphics: Arthur Virtual GPU<br>
         <br>
         <strong>Features</strong><br>
         ✓ Window Manager with drag/resize/snap<br>
@@ -1575,7 +1600,7 @@ function createAbout(body) {
         ✓ Clipboard system<br>
         ✓ Context menus<br>
         <br>
-        © 2026 Qwen Studio. All rights reserved.
+        © 2026 Arthur Best. All rights reserved.
       </div>
     </div>
   `;
@@ -1613,8 +1638,59 @@ bootSequence();
 /* Bot 01 + Bot 02 : compact side agents */
 .oc-chat.bot01{left:16px;top:168px;width:238px;--bot:#4ade80;border-top:2px solid #4ade80}
 .oc-chat.bot02{right:16px;top:168px;width:238px;--bot:#60a5fa;border-top:2px solid #60a5fa}
-/* Bot 03 : file keeper — sits under Bot 02 */
-.oc-chat.bot03{left:16px;bottom:64px;width:300px;--bot:#f59e0b;border-top:2px solid #f59e0b}
+/* Bot 03 : file keeper — directly beneath the main orchestrator */
+.oc-chat.bot03{left:50%;transform:translateX(-50%);top:592px;width:600px;max-width:92vw;--bot:#f59e0b;border-top:2px solid #f59e0b}
+
+/* ===== COLLAPSED STATE =====
+   Bots boot collapsed: a slim pill showing only the colour dot, the name and
+   a live one-line status. Click the pill to expand, click again to collapse.
+   Dragging is disabled while collapsed so a click never fights a drag. */
+.oc-chat.collapsed{
+  width:max-content !important; max-width:min(300px, 40vw) !important;
+  height:30px !important; min-width:0 !important;
+  border-radius:99px !important; cursor:pointer;
+  padding:0; transition:width .2s ease, height .2s ease, border-radius .2s ease,
+                          background .2s, box-shadow .2s, opacity .2s;
+}
+.oc-chat.collapsed .oc-head{
+  border-bottom:0 !important; background:transparent !important;
+  padding:0 13px 0 11px !important; height:30px; gap:8px;
+  cursor:pointer; border-radius:99px;
+}
+.oc-chat.collapsed .oc-log,
+.oc-chat.collapsed .oc-form,
+.oc-chat.collapsed .oc-main-body,
+.oc-chat.collapsed .oc-min,
+.oc-chat.collapsed .oc-badge{display:none !important}
+.oc-chat.collapsed .oc-dot{
+  box-shadow:0 0 0 3px rgba(255,255,255,.10), 0 0 10px var(--bot);
+}
+.oc-chat.collapsed .oc-title{
+  /* the name must never clip — only the status line is allowed to truncate */
+  flex:0 0 auto; font-size:9.5px; letter-spacing:.10em;
+  white-space:nowrap; overflow:visible; text-overflow:clip;
+}
+.oc-chat.collapsed .oc-collapsed-status{
+  display:block; flex:0 1 auto; min-width:0; max-width:150px;
+  font-size:9.5px; font-weight:500; letter-spacing:0;
+  color:rgba(255,255,255,.60); white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis;
+  padding-left:8px; margin-left:2px;
+  border-left:1px solid rgba(255,255,255,.18);
+}
+.oc-chat.collapsed::after{
+  content:''; position:absolute; inset:0; border-radius:99px; pointer-events:none;
+  box-shadow:0 0 0 1px var(--bot) inset;
+  opacity:.28;
+}
+.oc-chat.collapsed:hover{ background:rgba(22,26,42,.88) !important; }
+.oc-chat.collapsed:hover::after{ opacity:.55; }
+.oc-collapsed-status{display:none}
+
+/* floating state hint: a subtle lift so a dragged panel reads as "detached" */
+.oc-chat.floating{ box-shadow:0 30px 60px -22px rgba(0,0,0,.92), 0 0 0 1px rgba(255,255,255,.10) inset; }
+.oc-chat.floating .oc-head{ cursor:grab; }
+
 
 /* ===== E2B COMPUTER PANEL (sits above the orchestrator) ===== */
 #e2b-computer{
@@ -1710,19 +1786,19 @@ body:not(.oc-ready) .oc-chat{display:none !important}
 </style>
 
 <div class="oc-chat bot01" id="oc-bot01" data-page-node-id="1aePlFEpGrVxAeSJRyeqiY">
-  <div class="oc-head" id="oc-head-bot01" data-page-node-id="ldc85lFB6pWslDJ2Aepq24"><span class="oc-dot" data-page-node-id="MDykd1hDEe8Aa0oTTxJ2gO"></span><span class="oc-title" data-page-node-id="okzFWtu7MtX8Q6GesLIwkc">Bot 01 · Computer</span><span class="oc-badge" data-page-node-id="DBFhD4gZ6APltO8mETsjwo">green</span><button class="oc-min" data-min="bot01" aria-label="Minimize" data-page-node-id="em7AgIgpcf8NFehUTXlG9b">–</button></div>
+  <div class="oc-head" id="oc-head-bot01" data-page-node-id="ldc85lFB6pWslDJ2Aepq24"><span class="oc-dot" data-page-node-id="MDykd1hDEe8Aa0oTTxJ2gO"></span><span class="oc-title" data-page-node-id="okzFWtu7MtX8Q6GesLIwkc">Bot 01 · Computer</span><span class="oc-collapsed-status" id="oc-cs-bot01">ready</span><span class="oc-badge" data-page-node-id="DBFhD4gZ6APltO8mETsjwo">green</span><button class="oc-min" data-min="bot01" aria-label="Minimize" data-page-node-id="em7AgIgpcf8NFehUTXlG9b">–</button></div>
   <div class="oc-log" id="oc-log-bot01" data-page-node-id="DeMTzc90q0cIZ7rIHqGtSb"></div>
   <form class="oc-form" id="oc-form-bot01" data-page-node-id="UjrPvIH9bkPr3QedJn4dhe"><input id="oc-input-bot01" placeholder="open notepad · tile · run dir" autocomplete="off" data-page-node-id="OjSgIgt54hgGw8366Ta8mA"><button type="submit" data-page-node-id="APlGjHBw7jP7tWCAcQHaeN">Run</button></form>
 </div>
 
 <div class="oc-chat bot02" id="oc-bot02" data-page-node-id="lGln2OGN6GKeqRPUpJFhSZ">
-  <div class="oc-head" id="oc-head-bot02" data-page-node-id="Q9oDbYSwX5smH8yoDrUj96"><span class="oc-dot" data-page-node-id="MfWlKexKTYU9X5qCJanQdO"></span><span class="oc-title" data-page-node-id="Rvajjsg4kuxewbDDBGtiuo">Bot 02 · Designer</span><span class="oc-badge" data-page-node-id="gHjDGCRKlIzrtzDvcdGt4K">blue</span><button class="oc-min" data-min="bot02" aria-label="Minimize" data-page-node-id="UWwxF6wCvoE4dS4xGhWIUA">–</button></div>
+  <div class="oc-head" id="oc-head-bot02" data-page-node-id="Q9oDbYSwX5smH8yoDrUj96"><span class="oc-dot" data-page-node-id="MfWlKexKTYU9X5qCJanQdO"></span><span class="oc-title" data-page-node-id="Rvajjsg4kuxewbDDBGtiuo">Bot 02 · Designer</span><span class="oc-collapsed-status" id="oc-cs-bot02">ready</span><span class="oc-badge" data-page-node-id="gHjDGCRKlIzrtzDvcdGt4K">blue</span><button class="oc-min" data-min="bot02" aria-label="Minimize" data-page-node-id="UWwxF6wCvoE4dS4xGhWIUA">–</button></div>
   <div class="oc-log" id="oc-log-bot02" data-page-node-id="ujx4t2WDNLJlpmzWVSi5iA"></div>
   <form class="oc-form" id="oc-form-bot02" data-page-node-id="bNzkor9ytBIVzaa2JrVR4p"><input id="oc-input-bot02" placeholder="theme green · wallpaper · icons" autocomplete="off" data-page-node-id="r7Nv4v5xD3pNP1Y8UGlHlj"><button type="submit" data-page-node-id="5iYeC92mK9k77Q6chlmtHi">Apply</button></form>
 </div>
 
 <div class="oc-chat bot03" id="oc-bot03" data-page-node-id="l16oPefiOVbdy6jiqpsozS">
-  <div class="oc-head" id="oc-head-bot03" data-page-node-id="621yiPSM2AU1qUPs9Fw5jy"><span class="oc-dot" data-page-node-id="u5Z2sZDIGaQcdFTUyNCkDs"></span><span class="oc-title" data-page-node-id="1qeuBlAbAe4mxm6R6lIYcb">Bot 03 · Files</span><span class="oc-badge" data-page-node-id="sBMakaBzHdMyoIgy9rPPIh">amber</span><button class="oc-min" data-min="bot03" aria-label="Minimize" data-page-node-id="1ny1bTGdiJFglN2y07oiIh">–</button></div>
+  <div class="oc-head" id="oc-head-bot03" data-page-node-id="621yiPSM2AU1qUPs9Fw5jy"><span class="oc-dot" data-page-node-id="u5Z2sZDIGaQcdFTUyNCkDs"></span><span class="oc-title" data-page-node-id="1qeuBlAbAe4mxm6R6lIYcb">Bot 03 · Files</span><span class="oc-collapsed-status" id="oc-cs-bot03">ready</span><span class="oc-badge" data-page-node-id="sBMakaBzHdMyoIgy9rPPIh">amber</span><button class="oc-min" data-min="bot03" aria-label="Minimize" data-page-node-id="1ny1bTGdiJFglN2y07oiIh">–</button></div>
   <div class="oc-log" id="oc-log-bot03" data-page-node-id="2Kwovh1Hq00yrcSEUxWWyP"></div>
   <form class="oc-form" id="oc-form-bot03" data-page-node-id="PInao0x46dlDMx3YvRyjgF"><input id="oc-input-bot03" placeholder="ls · mkdir Notes · rm draft.txt" autocomplete="off" data-page-node-id="pxWnbXzjJfG8yHje4y6SpJ"><button type="submit" data-page-node-id="hRvpg86nHi2TiIhSAsiD95">Do</button></form>
 </div>
@@ -1767,7 +1843,7 @@ body:not(.oc-ready) .oc-chat{display:none !important}
 </div>
 
 <div class="oc-chat main" id="oc-main" data-page-node-id="khLk0f3nYCR2GaQo2OFMBi">
-  <div class="oc-head" id="oc-head-main" data-page-node-id="Pf6MqKSiTCO6Wc5XMNvKYZ"><span class="oc-dot" style="background:var(--oc-accent)" data-page-node-id="R37vfkc0WAI1vh9Ep5Wc6F"></span><span class="oc-title" data-page-node-id="TgCG53WGWyJSvcvC8t5GeE">Main · Orchestrator</span><span class="oc-badge" id="oc-main-status" data-page-node-id="QdqiTBGywbkhND6HM4R4xw">controls green + blue + amber</span><button class="oc-min" data-min="main" aria-label="Minimize" data-page-node-id="rXTamLUbqh3166J8rQJxg0">–</button></div>
+  <div class="oc-head" id="oc-head-main" data-page-node-id="Pf6MqKSiTCO6Wc5XMNvKYZ"><span class="oc-dot" style="background:var(--oc-accent)" data-page-node-id="R37vfkc0WAI1vh9Ep5Wc6F"></span><span class="oc-title" data-page-node-id="TgCG53WGWyJSvcvC8t5GeE">Main · Orchestrator</span><span class="oc-collapsed-status" id="oc-cs-main">ready</span><span class="oc-badge" id="oc-main-status" data-page-node-id="QdqiTBGywbkhND6HM4R4xw">controls green + blue + amber</span><button class="oc-min" data-min="main" aria-label="Minimize" data-page-node-id="rXTamLUbqh3166J8rQJxg0">–</button></div>
   <div class="oc-main-body" data-page-node-id="TnMuWnWwCNxyCFHcA5zygu">
     <textarea id="oc-input-main" placeholder="What do you want to know..." autocomplete="off"></textarea>
     <div class="oc-main-actions" data-page-node-id="LZd7jDyhyOuLVEY1neVOBp">
@@ -1874,6 +1950,9 @@ setInterval(ocEnsureIcons,900);
 })();
 /* ===== chat engine ===== */
 function ocSay(which,role,text){
+  /* feed the collapsed pill's one-line status, so a collapsed bot still
+     communicates what just happened */
+  if(typeof window.ocSetCollapsedStatus==='function') window.ocSetCollapsedStatus(which,text);
   const log=document.getElementById('oc-log-'+which);
   if(!log){
     /* main panel has no log; show a transient status toast if desired */
@@ -1953,6 +2032,42 @@ function ocRun(which,raw){
       return ocSay('main','bot','Built a workspace: Art Gallery + Markdown Editor + WorkRoom, '+n+' windows tiled, green accent applied.');
     }
     if(/^(ls|dir)\b|^list (my )?files|^find \w+|^(show|what.*in) (my )?(files|folders?)|^\w+ files$/.test(low))return ocRun('bot03',text);
+    /* --- real machine control (only meaningful when the bridge is live) --- */
+    if(/^(start|create|launch|boot) (a |the )?(machine|sandbox|computer|desktop)$/.test(low) || /^start (a )?machine$/.test(low)){
+      if(LIVE.mode !== 'live'){
+        return ocSay('main','bot','No live machine available. The bridge is in DEMO mode'+(LIVE.reason?(' — '+LIVE.reason):'')+'. Run: E2B_API_KEY=e2b_xxx node server/server.js');
+      }
+      ecLiveStart().then(function(ok){
+        ocSay('main','bot',ok?'Real E2B desktop is up. The Computer panel is now streaming from the sandbox.':'Could not create the sandbox — see the trace.');
+      });
+      return ocSay('main','bot','Creating an E2B desktop sandbox…');
+    }
+    if(/^(kill|stop|destroy|tear down) (the )?(machine|sandbox|computer)$/.test(low)){
+      if(LIVE.mode !== 'live') return ocSay('main','bot','No live machine to stop.');
+      fetch(LIVE.base + '/api/sandbox',{method:'DELETE'}).then(function(){
+        LIVE.sandboxId=null; LIVE.streamUrl=null;
+        const f=EC.screen.querySelector('iframe'); if(f) f.remove();
+        ecFallback('Sandbox stopped','The desktop was killed. Start another with "start a machine".');
+        ecSetState('live · idle');
+        ocSay('main','bot','Sandbox stopped and billing halted.');
+      });
+      return ocSay('main','bot','Stopping the sandbox…');
+    }
+    if(/^(click|tap) (at )?(\d+)[ ,]+(\d+)$/.test(low)){
+      const m=low.match(/^(?:click|tap) (?:at )?(\d+)[ ,]+(\d+)$/);
+      if(LIVE.mode !== 'live') return ocSay('main','bot','Click needs a live machine — the bridge is in demo mode.');
+      ecLiveAction('left_click',[Number(m[1]),Number(m[2])]);
+      return ocSay('main','bot','Clicking '+m[1]+','+m[2]+' on the real desktop.');
+    }
+    if(/^(type|write) (.+)$/.test(low) && LIVE.mode==='live'){
+      const t=text.replace(/^(type|write)\s+/i,'');
+      ecLiveAction('write',[t]);
+      return ocSay('main','bot','Typing into the real desktop.');
+    }
+    if(/^(screenshot|capture|snap)$/.test(low)){
+      if(LIVE.mode === 'live'){ ecLiveScreenshot(); return ocSay('main','bot','Captured a real screenshot from the sandbox.'); }
+      return ocSay('main','bot','Screenshots need a live machine — the bridge is in demo mode.');
+    }
     if(/theme|wallpaper|color|colour|icon|transparen|appearance|chat/.test(low))return ocRun('bot02',text);
     if(/open|launch|start|close|window|tile|cascade|focus|run|terminal|app|maximi|minimi/.test(low))return ocRun('bot01',text);
     if(/file|folder|directory|save|write|delete|rename|notepad|document/.test(low))return ocRun('bot03',text);
@@ -2099,16 +2214,146 @@ function ocRun(which,raw){
     document.querySelectorAll('.oc-chips [data-fill]').forEach(function(b){b.addEventListener('click',function(){ta.value=b.dataset.fill;ta.focus();});});
   }
 })();
-document.querySelectorAll('[data-min]').forEach(function(b){b.addEventListener('click',function(){document.getElementById('oc-'+b.dataset.min).classList.toggle('min');});});
+/* ===== BOT PANEL SYSTEM =====
+   Every chat panel (the three bots AND the orchestrator) can be collapsed to a
+   pill and dragged anywhere on screen. Bots boot collapsed, matching the
+   compact look. Clicking a collapsed pill expands it; clicking the chevron
+   collapses it again. Dragging only arms after the pointer moves, so a tap
+   and a drag never fight each other. */
 (function(){
-  ['bot01','bot02'].forEach(function(k){
-    const head=document.getElementById('oc-head-'+k),box=document.getElementById('oc-'+k);
-    let drag=false,ox=0,oy=0;
-    head.addEventListener('pointerdown',function(e){if(e.target.tagName==='BUTTON')return;drag=true;const r=box.getBoundingClientRect();ox=e.clientX-r.left;oy=e.clientY-r.top;box.style.left=r.left+'px';box.style.top=r.top+'px';if(k==='bot02'){box.style.right='auto';}head.setPointerCapture(e.pointerId);});
-    head.addEventListener('pointermove',function(e){if(!drag)return;box.style.left=Math.max(4,Math.min(window.innerWidth-box.offsetWidth-4,e.clientX-ox))+'px';box.style.top=Math.max(4,Math.min(window.innerHeight-60,e.clientY-oy))+'px';});
-    head.addEventListener('pointerup',function(){drag=false;});head.addEventListener('pointercancel',function(){drag=false;});
+  const KEYS = ['bot01','bot02','bot03','main'];
+  const DEFAULT_STATUS = {
+    bot01:'computer',
+    bot02:'designer',
+    bot03:'files',
+    main:'ready'
+  };
+
+  /* --- collapse / expand --- */
+  function setCollapsed(box, on){
+    box.classList.toggle('collapsed', on);
+    box.classList.remove('min');
+    const btn = box.querySelector('.oc-min');
+    if(btn){
+      btn.textContent = on ? '+' : '–';
+      btn.setAttribute('aria-label', on ? 'Expand' : 'Collapse');
+    }
+    const head = box.querySelector('.oc-head');
+    if(head) head.setAttribute('title', on ? 'Click to expand' : 'Drag to move · click – to collapse');
+  }
+
+  function toggleCollapsed(key){
+    const box = document.getElementById('oc-'+key);
+    if(!box) return;
+    setCollapsed(box, !box.classList.contains('collapsed'));
+    try{ localStorage.setItem('e2b_collapsed_'+key, box.classList.contains('collapsed') ? '1' : '0'); }catch(e){}
+  }
+
+  /* --- restore state, defaulting to collapsed for the bots --- */
+  KEYS.forEach(function(key){
+    const box = document.getElementById('oc-'+key);
+    if(!box) return;
+    let stored = null;
+    try{ stored = localStorage.getItem('e2b_collapsed_'+key); }catch(e){}
+    /* bots default COLLAPSED; the orchestrator defaults expanded */
+    const shouldCollapse = stored !== null ? stored === '1' : (key !== 'main');
+    setCollapsed(box, shouldCollapse);
   });
+
+  /* the old minimise buttons now drive collapse */
+  document.querySelectorAll('.oc-min').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      toggleCollapsed(btn.dataset.min);
+    });
+  });
+
+  /* clicking a collapsed pill expands it — but only if it wasn't a drag */
+  KEYS.forEach(function(key){
+    const box = document.getElementById('oc-'+key);
+    if(!box) return;
+    const head = box.querySelector('.oc-head');
+    if(!head) return;
+
+    head.addEventListener('click', function(e){
+      if(e.target.tagName === 'BUTTON') return;
+      if(!box.classList.contains('collapsed')) return;
+      if(box.dataset.dragged === '1'){ box.dataset.dragged = '0'; return; }
+      toggleCollapsed(key);
+    });
+  });
+
+  /* --- drag every panel --- */
+  KEYS.forEach(function(key){
+    const box = document.getElementById('oc-'+key);
+    if(!box) return;
+    const head = box.querySelector('.oc-head');
+    if(!head) return;
+
+    let armed = false, moving = false, ox = 0, oy = 0, sx = 0, sy = 0;
+
+    head.addEventListener('pointerdown', function(e){
+      if(e.target.tagName === 'BUTTON') return;
+      armed = true; moving = false;
+      sx = e.clientX; sy = e.clientY;
+      const r = box.getBoundingClientRect();
+      ox = e.clientX - r.left; oy = e.clientY - r.top;
+      try{ head.setPointerCapture(e.pointerId); }catch(err){}
+    });
+
+    head.addEventListener('pointermove', function(e){
+      if(!armed) return;
+      /* don't start a drag until the pointer actually travels — this is what
+         keeps a plain click working on a collapsed pill */
+      if(!moving){
+        if(Math.abs(e.clientX - sx) < 4 && Math.abs(e.clientY - sy) < 4) return;
+        moving = true;
+        const r = box.getBoundingClientRect();
+        box.style.left = r.left + 'px';
+        box.style.top = r.top + 'px';
+        box.style.right = 'auto';
+        box.style.bottom = 'auto';
+        box.style.transform = 'none';
+        box.style.position = 'fixed';
+        box.classList.add('floating');
+      }
+      const w = box.offsetWidth, h = box.offsetHeight;
+      const nl = Math.max(4, Math.min(window.innerWidth  - w - 4, e.clientX - ox));
+      const nt = Math.max(4, Math.min(window.innerHeight - h - 4, e.clientY - oy));
+      box.style.left = nl + 'px';
+      box.style.top  = nt + 'px';
+    });
+
+    function endDrag(){
+      if(moving){ box.dataset.dragged = '1'; setTimeout(function(){ box.dataset.dragged='0'; }, 0); }
+      armed = false; moving = false;
+    }
+    head.addEventListener('pointerup', endDrag);
+    head.addEventListener('pointercancel', endDrag);
+  });
+
+  /* --- live status line inside a collapsed pill ---
+     Collapsed pills stay short, so the status is trimmed to a compact phrase
+     rather than a full sentence. */
+  function pillShort(text){
+    if(!text) return text;
+    var t = String(text).trim();
+    /* drop a leading "<Bot> ready. " / "Main · " style prefix */
+    t = t.replace(/^(Bot\s*0?\d|Main)\s*(·\s*\w+)?\s*(ready)?[.:·\u2014-]*\s*/i, '');
+    t = t.replace(/^(I|i)\s+(can|will|open|change|read|edit)\s+/i, '');
+    /* first sentence only, then hard cap */
+    var cut = t.split(/(?<=[.!?])\s/)[0];
+    if(cut.length > 34) cut = cut.slice(0, 32).replace(/[,;:\s]+$/, '') + '…';
+    return cut || 'ready';
+  }
+  window.ocSetCollapsedStatus = function(key, text){
+    const el = document.getElementById('oc-cs-'+key);
+    if(el && text) el.textContent = pillShort(text);
+  };
+  window.ocToggleCollapsed = toggleCollapsed;
 })();
+
+document.querySelectorAll('[data-min]').forEach(function(b){b.addEventListener('click',function(){document.getElementById('oc-'+b.dataset.min).classList.toggle('min');});});
 
 
 /* ===== E2B GALAXY BACKGROUND =====
@@ -2263,6 +2508,11 @@ document.querySelectorAll('[data-min]').forEach(function(b){b.addEventListener('
   window.__e2bBg={resize:resize,stars:stars,nebula:nebula};
 })();
 
+/* probe for the local E2B bridge once the page is up. If it answers, the
+   Computer panel switches to LIVE; if not, it stays an honest demo. */
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(function(){ try{ ecProbeBridge(); }catch(e){} }, 1500); });
+else setTimeout(function(){ try{ ecProbeBridge(); }catch(e){} }, 1500);
+
 /* ===== E2B COMPUTER ENGINE =====
    Drives the computer panel. Each action is logged with the e2b-desktop method
    it corresponds to, so the demo shows the real API surface — not a costume.
@@ -2292,6 +2542,143 @@ function ecClearFallback(){
   const f=document.getElementById('ec-fallback');
   if(f) f.style.display='none';
 }
+
+/* ===== REAL COMPUTER BRIDGE =====
+   Probes the local E2B bridge (server/server.js) on startup. If a real
+   sandbox is reachable the Computer panel switches to LIVE and every action
+   is executed against an actual E2B Ubuntu desktop. If the bridge is absent
+   or has no API key, we stay in DEMO and say so plainly — the trace is then
+   a labelled simulation, not a fake success. */
+const LIVE = {
+  mode: 'demo',          // 'demo' | 'live'
+  base: null,
+  sandboxId: null,
+  streamUrl: null,
+  reason: null,
+  checked: false
+};
+
+async function ecProbeBridge(){
+  const bases = ['http://127.0.0.1:8787', 'http://localhost:8787'];
+  for(const base of bases){
+    try{
+      const ctl = new AbortController();
+      const to = setTimeout(()=>ctl.abort(), 1200);
+      const r = await fetch(base + '/api/health', { signal: ctl.signal, cache:'no-store' });
+      clearTimeout(to);
+      if(!r.ok) continue;
+      const h = await r.json();
+      LIVE.base = base;
+      LIVE.checked = true;
+      LIVE.sandboxId = h.sandboxId || null;
+      LIVE.streamUrl = h.streamUrl || null;
+      LIVE.reason = h.reason || null;
+      LIVE.mode = (h.mode === 'live') ? 'live' : 'demo';
+      ecApplyMode();
+      return h;
+    }catch(e){ /* try next */ }
+  }
+  LIVE.checked = true;
+  LIVE.mode = 'demo';
+  LIVE.reason = 'No bridge on 127.0.0.1:8787.';
+  ecApplyMode();
+  return null;
+}
+
+function ecApplyMode(){
+  const badge = document.querySelector('.ec-badge');
+  const shell = document.getElementById('e2b-computer');
+  if(LIVE.mode === 'live'){
+    if(badge) badge.textContent = 'live · e2b sandbox';
+    if(shell) shell.classList.add('ec-live');
+    ecSetState(LIVE.sandboxId ? 'live' : 'live · idle');
+    ecFallback('Sandbox not started',
+      'A real E2B desktop is available. Start it from the main panel — try "start a machine" — and this panel becomes a live Linux desktop you can watch.');
+  }else{
+    if(badge) badge.textContent = 'e2b desktop · demo';
+    if(shell) shell.classList.remove('ec-live');
+    ecSetState('demo');
+  }
+  const w = document.getElementById('ew-state');
+  if(w && LIVE.mode === 'live') w.textContent = 'live';
+}
+
+async function ecLiveStart(){
+  if(LIVE.mode !== 'live' || !LIVE.base) return false;
+  try{
+    const step = ecStep('sandbox.create({ resolution:[1024,720] })','pending');
+    const r = await fetch(LIVE.base + '/api/sandbox', { method:'POST' });
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.error || 'create failed');
+    LIVE.sandboxId = j.sandboxId;
+    LIVE.streamUrl = j.streamUrl;
+    step.className = 'ec-step';
+    if(LIVE.streamUrl){
+      const frame = document.createElement('iframe');
+      frame.src = LIVE.streamUrl;
+      frame.style.cssText = 'width:100%;height:100%;border:0;display:block;background:#000';
+      const old = EC.screen.querySelector('iframe'); if(old) old.remove();
+      ecClearFallback();
+      EC.screen.appendChild(frame);
+      ecStep('stream.start() → '+LIVE.streamUrl,'');
+      ecSetState('live · streaming');
+    }else{
+      ecStep('sandbox ready · no VNC stream URL returned','err');
+      ecSetState('live · no stream');
+    }
+    return true;
+  }catch(e){
+    ecStep('sandbox.create() failed · '+e.message,'err');
+    ecSetState('live · error');
+    return false;
+  }
+}
+
+async function ecLiveAction(method, args){
+  if(LIVE.mode !== 'live' || !LIVE.base) return null;
+  const step = ecStep('desktop.'+method+'('+(args||[]).join(', ')+')','pending');
+  try{
+    const r = await fetch(LIVE.base + '/api/action', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ method, args: args||[] })
+    });
+    const j = await r.json();
+    if(!j.ok){ step.className='ec-step err'; step.textContent += ' → '+j.error; return false; }
+    step.className='ec-step';
+    /* refresh the screenshot so the panel shows the real result */
+    ecLiveScreenshot();
+    return true;
+  }catch(e){
+    step.className='ec-step err';
+    return false;
+  }
+}
+
+async function ecLiveScreenshot(){
+  if(LIVE.mode !== 'live' || !LIVE.base || !LIVE.sandboxId) return;
+  try{
+    const r = await fetch(LIVE.base + '/api/screenshot');
+    const j = await r.json();
+    if(!j.ok || !j.png) return;
+    const src = 'data:image/png;base64,' + j.png;
+    let img = EC.screen.querySelector('img.ec-shot');
+    if(!img){
+      img = document.createElement('img');
+      img.className = 'ec-shot';
+      img.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;background:#000';
+      ecClearFallback();
+      EC.screen.appendChild(img);
+    }
+    img.src = src;
+    ecStep('desktop.screenshot() → PNG ('+Math.round(src.length/1024)+'kB)','');
+  }catch(e){ /* silent */ }
+}
+
+window.ecProbeBridge = ecProbeBridge;
+window.ecLiveStart = ecLiveStart;
+window.ecLiveAction = ecLiveAction;
+window.__e2bLive = LIVE;
+
 function ecNormalizeUrl(raw){
   let u=String(raw||'').trim();
   if(!u||u==='about:blank') return 'about:blank';
