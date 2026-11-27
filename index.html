@@ -8,17 +8,17 @@
   * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #000; color: #fff; }
 
-  /* ===== Emotion background (login + desktop) ===== */
+  /* ===== E2B brand background (login + desktop) ===== */
+  /* black base with a slow coral glow, then a large transparent e2b wordmark */
   body::before {
     content: ''; position: fixed; inset: -20%; z-index: 0; pointer-events: none;
     background:
-      radial-gradient(circle at 20% 25%, rgba(168,85,247,.55), transparent 45%),
-      radial-gradient(circle at 75% 15%, rgba(236,72,153,.45), transparent 40%),
-      radial-gradient(circle at 85% 75%, rgba(251,146,60,.4), transparent 45%),
-      radial-gradient(circle at 15% 80%, rgba(59,130,246,.5), transparent 45%),
-      radial-gradient(circle at 50% 50%, rgba(15,23,42,1), transparent 70%);
-    filter: blur(30px) saturate(130%);
-    animation: emotionShift 18s ease-in-out infinite alternate;
+      radial-gradient(circle at 22% 20%, rgba(255,92,106,.16), transparent 46%),
+      radial-gradient(circle at 78% 30%, rgba(255,92,106,.11), transparent 42%),
+      radial-gradient(circle at 60% 88%, rgba(220,38,38,.13), transparent 48%),
+      radial-gradient(circle at 50% 50%, #0a0a0c, #000 72%);
+    filter: blur(34px) saturate(125%);
+    animation: emotionShift 20s ease-in-out infinite alternate;
   }
   @keyframes emotionShift {
     0%   { transform: translate(0%,0%) scale(1); }
@@ -26,6 +26,35 @@
     50%  { transform: translate(2%,3%) scale(1.08); }
     75%  { transform: translate(3%,-1%) scale(1.04); }
     100% { transform: translate(-2%,2%) scale(1.06); }
+  }
+  /* the wordmark itself: huge, faint, never above app content */
+  body::after {
+    content: 'e2b';
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: clamp(220px, 34vw, 520px);
+    font-weight: 800; letter-spacing: -0.055em; line-height: .78;
+    color: transparent;
+    -webkit-text-stroke: 2px rgba(255,92,106,.20);
+    text-shadow: 0 0 120px rgba(255,92,106,.14);
+    opacity: .9;
+    transform: translateY(-4%);
+  }
+  /* a small solid mark in the corner, like a watermark */
+  #e2b-watermark {
+    position: fixed; right: 22px; bottom: 14px; z-index: 8000; pointer-events: none;
+    font: 700 13px/1 ui-sans-serif, system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.03em; color: rgba(255,92,106,.34);
+    display: flex; align-items: center; gap: 6px;
+    user-select: none;
+  }
+  #e2b-watermark .dot {
+    width: 5px; height: 5px; border-radius: 50%; background: rgba(255,92,106,.55);
+  }
+  #e2b-watermark small {
+    font-size: 9px; font-weight: 600; letter-spacing: .14em;
+    text-transform: uppercase; color: rgba(255,255,255,.28);
   }
   #desktop, #login-screen, #boot-screen { position: relative; z-index: 1; }
   #desktop-icons, .oc-chat { z-index: 9000 !important; }
@@ -55,13 +84,13 @@
   /* ===== LOGIN SCREEN ===== */
   #login-screen {
     position: fixed; inset: 0; z-index: 9000;
-    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
+    background: transparent;
     display: none; flex-direction: column; align-items: center; justify-content: center;
     transition: opacity 0.6s;
   }
   #login-screen .avatar {
     width: 120px; height: 120px; border-radius: 50%;
-    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    background: linear-gradient(135deg, #ff5c6a, #dc2626);
     display: flex; align-items: center; justify-content: center;
     font-size: 48px; margin-bottom: 20px;
     box-shadow: 0 10px 40px rgba(0,0,0,0.3);
@@ -80,7 +109,7 @@
   /* ===== DESKTOP ===== */
   #desktop {
     position: fixed; inset: 0;
-    background: linear-gradient(135deg,#0f172a 0%,#1e1b4b 25%,#3b0764 50%,#7c2d12 75%,#451a03 100%);
+    background: transparent;
     display: none; overflow: hidden;
   }
   #desktop-icons {
@@ -88,8 +117,8 @@
     display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-evenly;
     gap: 2px; overflow: hidden;
     padding: 6px 8px; border-radius: 14px;
-    background: rgba(255,255,255,.07); backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,.14);
+    background: rgba(12,10,14,.62); backdrop-filter: blur(22px) saturate(120%);
+    -webkit-backdrop-filter: blur(22px) saturate(120%); border: 1px solid rgba(255,255,255,.10);
   }
   .desktop-icon {
     width: auto; min-width: 0; flex: 1 1 0; max-width: 96px;
@@ -361,6 +390,7 @@
 </style>
 </head>
 <body data-page-node-id="zK6EMA1j0cw0Kcfag3o9l0">
+<div id="e2b-watermark"><span class="dot"></span>e2b<small>the agent cloud</small></div>
 
 <!-- BOOT SCREEN -->
 <div id="boot-screen" data-page-node-id="VBUAYgVQ7vPSf1KixW8rZL">
@@ -612,7 +642,7 @@ function renderDesktopIcons() {
     { app: 'notepad', icon: '📝', label: 'Notepad' },
     { app: 'terminal', icon: '⌨️', label: 'Terminal' },
     { app: 'calculator', icon: '🧮', label: 'Calculator' },
-    { app: 'paint', icon: '', label: 'Paint' },
+    { app: 'paint', icon: '🎨', label: 'Paint' },
     { app: 'settings', icon: '⚙️', label: 'Settings' },
     { app: 'about', icon: 'ℹ️', label: 'About' }
   ];
@@ -1437,8 +1467,8 @@ bootSequence();
 .oc-chat{
   position:fixed;z-index:9000;color:#fff;
   font:12px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  background:rgba(255,255,255,.10);
-  backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);
+  background:rgba(14,12,16,.62);
+  backdrop-filter:blur(26px) saturate(120%);-webkit-backdrop-filter:blur(26px) saturate(120%);
   border:1px solid rgba(255,255,255,.34);border-radius:16px;overflow:hidden;
   box-shadow:0 24px 50px -24px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.42);
   transition:opacity .22s,transform .22s,background .22s;

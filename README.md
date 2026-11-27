@@ -1,8 +1,11 @@
-# Art Gallery — QwenOS
+# QwenOS — built on E2B
 
-A browser-based desktop OS with a three-agent chat layer. No backend, no build step, no dependencies.
+A browser-based desktop OS with a three-agent chat layer, wearing E2B's black-and-coral brand. No backend, no build step, no dependencies.
 
 **Live app:** https://aigobuild.github.io/ArtGalleryApp/
+
+> Built by an E2B team member as a demo of what an agent-controlled desktop looks like.
+> The E2B branding is representation, not integration — **there is no E2B API key or live sandbox behind this.** See [What is real and what is not](#what-is-real-and-what-is-not).
 
 ---
 
@@ -83,6 +86,17 @@ Honest labelling throughout, because a convincing fake is worse than a plain gap
 - No LLM. The agents run a local command engine, not a model.
 - No E2B sandbox. There is no API key and no live cloud sandbox behind this.
 - No desktop mouse control — the agents drive this page, not your Mac.
+
+## The background
+
+The desktop sits on E2B's identity: a black base with a slow coral glow, and a large outlined **e2b** wordmark behind everything. It's rendered in pure CSS — no image asset, no external request.
+
+- Wordmark: oversized, `-webkit-text-stroke` in coral at 20% opacity, so it reads as depth rather than decoration
+- Glow: three soft radial gradients drifting on a 20-second cycle
+- Panels: dark glass at 62% opacity with a 26px blur, so the brand shows through without tinting the UI pink
+- Corner watermark: `e2b · the agent cloud` at 34% opacity
+
+Nothing is layered above app content. The wordmark is `pointer-events: none` and sits at `z-index: 0`, below every window.
 
 ## Running locally
 
